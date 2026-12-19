@@ -114,11 +114,11 @@ widget = {
           t(c.n, 13, isT ? "bold" : "regular", { color: isT ? GROUND : dayColor(i, c.day < today && mark), monospacedDigit: mono, maxWidth: "infinity", textAlign: "center", offset: lift, accentable: isT }),
           dots.length ? HStack({ spacing: 2, height: 4, offset: { y: rowH / 2 - 2.5 }, label: "予定あり" }, dots.map(col => Circle({ fill: col, width: 4, height: 4, privacy: true }))) : null);
       })))));
-    // The leaf of medium: today's date on the band, this month with event colors on the page.
+    // The leaf of medium: the month on the band, this month with event colors on the page.
     const monthLeaf = (w, h) => {
       const weeks = monthGrid(tp.year, tp.month, 0).length, band = 20, lab = 15, rh = Math.floor((h - band - lab - 5) / weeks);
       return VStack({ spacing: 0, width: w, height: h, background: PAGE, cornerRadius: "concentric" },
-        t(sayDay(today, ctx.locale, { month: "short", day: "numeric", weekday: "short" }), 13, "bold", { color: ONBAND, height: band, maxWidth: "infinity", background: FIRE, textAlign: "center", minScale: 0.7, padding: { horizontal: 4 } }),
+        t(monthName(tp.year, tp.month), 13, "bold", { color: ONBAND, height: band, maxWidth: "infinity", background: FIRE, textAlign: "center", minScale: 0.7, padding: { horizontal: 4 } }),
         VStack({ spacing: 0, padding: { horizontal: 2, top: 1, bottom: 4 }, ...FULL, frameAlign: "top" }, labels(13, lab), grid(tp.year, tp.month, rh, Math.min(rh, 18), true, colorsOf(ctx, tp.year, tp.month), false)));
     };
     // Events: today and the next 7 days.
