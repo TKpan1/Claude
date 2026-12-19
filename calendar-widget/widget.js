@@ -127,36 +127,37 @@ widget = {
     const startDay = x => x.all ? x.sd : dayOf(x.s, ctx.timeZone), isToday = x => startDay(x) <= today, isNow = x => x.all ? x.sd <= today : x.s <= ctx.now;
     const evs = ev ? live(ctx, today).filter(x => startDay(x) < today + 7).slice(0, 20) : [];
     const when = x => { if (x.all) return (x.sd <= today ? "今日" : md(x.sd)) + " 終日"; if (x.s <= ctx.now) return "今 · 〜" + hm(x.e); const d = startDay(x); return (d === today ? "今日 " : d === today + 1 ? "明日 " : md(d) + " ") + hm(x.s); };
-    const todayN = evs.filter(isToday).length, head1 = ev === null ? "予定" : "今日 " + todayN + "件";
-    const row = (x, h, font) => { const body = xl ? HStack({ spacing: 8, height: h, maxWidth: "infinity" }, Capsule({ fill: GCOLORS[x.c] ?? GDEFAULT, width: 4, height: 28, privacy: true }), t(x.t, font, "semibold", { lineLimit: 2, privacy: true, maxWidth: "infinity", frameAlign: "leading" }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, fixedSize: true })) : VStack({ align: "leading", spacing: font < 15 ? 0 : 2, lineGap: font < 15 ? 1 : 3, height: h, maxWidth: "infinity", frameAlign: "leading" }, t(x.t, font, "semibold", { lineLimit: 2, privacy: true }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, minScale: 0.75 }));
+        const row = (x, h, font) => { const body = xl ? HStack({ spacing: 8, height: h, maxWidth: "infinity" }, Capsule({ fill: GCOLORS[x.c] ?? GDEFAULT, width: 4, height: 28, privacy: true }), t(x.t, font, "semibold", { lineLimit: 2, privacy: true, maxWidth: "infinity", frameAlign: "leading" }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, fixedSize: true })) : VStack({ align: "leading", spacing: font < 15 ? 0 : 2, lineGap: font < 15 ? 1 : 3, height: h, maxWidth: "infinity", frameAlign: "leading" }, t(x.t, font, "semibold", { lineLimit: 2, privacy: true }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, minScale: 0.75 }));
       return body; };
     const refresh = Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "更新", font: 15, color: gray, width: 32, height: 32 }));
-    const events = (rowH, font = 13, head = head1, hasRefresh = true, warm = !hasRefresh) => {
+    const events = (rowH, font, head, hasRefresh = true, warm = !hasRefresh) => {
       const title = t(head, 15, "semibold", { color: warm ? WARM : INK, maxWidth: "infinity", frameAlign: "leading", minScale: 0.7 }), pad = { trailing: hasRefresh ? 32 : 0 };
+      const none = VStack({ spacing: 6, ...FULL }, Icon("calendar-check", { font: 28, color: muted }), second(ev === null ? (ctx.loadError ? "取得できません" : "読み込み中") : "7日間 予定なし", 13));
+      if (head === null) return evs.length ? List({ id: "events", spacing: 0 }, evs.map(x => row(x, rowH, font))) : none;
       return ZStack({ align: "topTrailing", ...FULL },
         evs.length ? List({ id: "events", spacing: 0 }, Header({ height: 32, padding: pad }, title), evs.map(x => row(x, rowH, font)))
-          : VStack({ spacing: 0, align: "leading", ...FULL }, HStack({ height: 32, padding: pad }, title),
-            VStack({ spacing: 6, ...FULL }, Icon("calendar-check", { font: 28, color: muted }), second(ev === null ? (ctx.loadError ? "取得できません" : "読み込み中") : "7日間 予定なし", 13))),
+          : VStack({ spacing: 0, align: "leading", ...FULL }, HStack({ height: 32, padding: pad }, title), none),
         hasRefresh ? refresh : null);
     };
     if (f === "small") return VStack({ ...card, padding: 0 }, events(Math.floor((ctx.height - 32 - 32) / 2), 13, sayDay(today, ctx.locale, { month: "short", day: "numeric" }), false));
     if (f === "medium") {
       const H = ctx.height - 32, W = ctx.width - 32;
-      return HStack({ ...card, spacing: 12, padding: 0 }, monthLeaf(130, H), events(Math.floor((H - 32) / 2), 13, head1, false, false));
+      return HStack({ ...card, spacing: 12, padding: 0 }, monthLeaf(130, H), events(Math.floor((H - 24) / 2), 13, null));
     }
     const H = ctx.height - 40;
     if (!xl) return VStack({ ...card, spacing: 12 },
       HStack({ spacing: 12 }, leaf(46, 50, 24, false, 18, 13),
-        VStack({ align: "leading", spacing: 2, maxWidth: "infinity", frameAlign: "leading" }, t(monthName(tp.year, tp.month, { year: "numeric", month: "long" }), 17, "semibold"), second(sayDay(today, ctx.locale, { weekday: "long" })))),
-      events(Math.floor((H - 50 - 12 - 32) / 4)));
+        VStack({ align: "leading", spacing: 2, maxWidth: "infinity", frameAlign: "leading" }, t(monthName(tp.year, tp.month, { year: "numeric", month: "long" }), 17, "semibold"), second(sayDay(today, ctx.locale, { weekday: "long" }))), refresh),
+      events(Math.floor((H - 50 - 12 - 24) / 4), 13, null));
     const off = (ctx.state.off ?? {})[f] ?? 0, cur = monthAt(today, off), g = monthGrid(cur.year, cur.month, 0).length, rh = Math.floor(138 / g);
     const nav = (icon, action, label, o = {}) => Button({ action, ...o }, Icon(icon, { label, font: 17, color: INK, width: 32, height: 32, border: { color: { color: INK, opacity: 0.2 }, width: 1 }, clip: "circle" }));
     const head = HStack({ spacing: 12 }, leaf(56, 60, 28, false, 20, 13),
       VStack({ spacing: 8, align: "leading", maxWidth: "infinity" }, t(monthName(cur.year, cur.month, { year: "numeric", month: "long" }), 17, "semibold"),
         HStack({ spacing: 8, margin: { leading: -4 } }, nav("caret-left", "prev", "前の月"), nav("caret-right", "next", "次の月"),
-          Button({ action: "today", hidden: off === 0 }, HStack({ height: 32, padding: { horizontal: 12 }, clip: "capsule", border: { color: { color: INK, opacity: 0.2 }, width: 1 } }, t("今日", 13, "semibold"))))));
+          Button({ action: "today", hidden: off === 0 }, HStack({ height: 32, padding: { horizontal: 12 }, clip: "capsule", border: { color: { color: INK, opacity: 0.2 }, width: 1 } }, t("今日", 13, "semibold"))))),
+      VStack({ height: 60, frameAlign: "top" }, refresh));
     return VStack({ ...card, spacing: 12 }, head,
       VStack({ spacing: 4, height: 158, frameAlign: "top" }, labels(13), grid(cur.year, cur.month, rh, Math.min(rh - 2, 22), true, off === 0 ? colorsOf(ctx, cur.year, cur.month) : null)),
-      events(Math.floor((H - 60 - 12 - 158 - 12 - 32) / 5)));
+      events(Math.floor((H - 60 - 12 - 158 - 12 - 24) / 5), 13, null));
   },
 };
