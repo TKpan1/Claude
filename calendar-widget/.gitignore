@@ -4,3 +4,4 @@ preview.json
 index.html
 *.svg
 kept/
+.rounds.json
