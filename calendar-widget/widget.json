@@ -1,0 +1,41 @@
+{
+ "skill": "48b56b1a.dbe257b7",
+ "harness": "1.1",
+ "name": "カレンダー",
+ "prompt": "集中タイマーと同じ見た目のカレンダー単体のウィジェット。集中記録は入れない。Google Calendar から今日や直近の予定も見られるように。中サイズの左半分は日付ではなく今月のカレンダーにして、予定の色も見られるように",
+ "look": {
+  "level": 3,
+  "style": "Tear-off pad",
+  "idea": "What day it is, and what's coming up",
+  "hero": "This month on a tear-off leaf, with event colors",
+  "archetype": "color-coded list",
+  "palette": "warm cream, dark brown ink, ember orange band, dark brown twin",
+  "type": "rounded, day 48"
+ },
+ "hosts": [
+  "www.google.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Calendar",
+  "tools": [
+   "list_events"
+  ],
+  "reads": [
+   "list_events"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}

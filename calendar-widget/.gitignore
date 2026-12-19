@@ -1,0 +1,6 @@
+# Checker output and the connector sample hold real calendar data: keep them out of git.
+replies.json
+preview.json
+index.html
+*.svg
+kept/
