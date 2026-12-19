@@ -1,8 +1,8 @@
 {
- "skill": "48b56b1a.dbe257b7",
+ "skill": "48b56b1a.0f87e5d0",
  "harness": "1.1",
  "name": "カレンダー",
- "prompt": "集中タイマーと同じ見た目のカレンダー単体のウィジェット。集中記録は入れない。Google Calendar から今日や直近の予定も見られるように。中サイズの左半分は日付ではなく今月のカレンダーにして、予定の色も見られるように",
+ "prompt": "集中タイマーと同じ見た目のカレンダー単体のウィジェット。集中記録は入れない。Google Calendar から今日や直近の予定も見られるように。中サイズの左半分は日付ではなく今月のカレンダーにして、予定の色も見られるように。予定をタップしても Google カレンダーは開かない",
  "look": {
   "level": 3,
   "style": "Tear-off pad",
@@ -12,9 +12,7 @@
   "palette": "warm cream, dark brown ink, ember orange band, dark brown twin",
   "type": "rounded, day 48"
  },
- "hosts": [
-  "www.google.com"
- ],
+ "hosts": [],
  "location": false,
  "settings": [],
  "connector": {

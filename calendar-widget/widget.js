@@ -31,7 +31,6 @@ const monthAt = (today, off) => { const p = partsOf(today), m = p.month - 1 + of
 // Google Calendar's event colors (colorId 1-11). An event with none takes the calendar's own color, which the tool does not give: Peacock.
 const GCOLORS = { 1: "#7986CB", 2: "#33B679", 3: "#8E24AA", 4: "#E67C73", 5: "#F6BF26", 6: "#F4511E", 7: "#039BE5", 8: "#616161", 9: "#3F51B5", 10: "#0B8043", 11: "#D50000" }, GDEFAULT = "#039BE5";
 
-const LINK = "https://www.google.com/";
 const pad2 = n => String(n).padStart(2, "0");
 const isoDay = day => { const p = partsOf(day); return p.year + "-" + pad2(p.month) + "-" + pad2(p.n) + "T00:00:00"; };
 // One event, as the widget keeps it: all-day ones by day number, timed ones by ms.
@@ -39,10 +38,10 @@ const toEvent = e => {
   if (!e || typeof e !== "object" || !e.start) return null;
   if (String(e.status ?? "").toLowerCase() === "cancelled") return null;
   if (e.eventType && String(e.eventType).toLowerCase() !== "default") return null;
-  const u = typeof e.htmlLink === "string" && e.htmlLink.startsWith(LINK) ? e.htmlLink : null, title = String(e.summary ?? "").trim() || "(無題)", c = GCOLORS[e.colorId] ? String(e.colorId) : null;
-  if (e.start.date) { const sd = dayOf(e.start.date), ed = e.end?.date ? dayOf(e.end.date) : sd + 1; return isNaN(sd) ? null : { id: String(e.id ?? ""), t: title, all: true, sd, ed: ed > sd ? ed : sd + 1, u, c }; }
+  const title = String(e.summary ?? "").trim() || "(無題)", c = GCOLORS[e.colorId] ? String(e.colorId) : null;
+  if (e.start.date) { const sd = dayOf(e.start.date), ed = e.end?.date ? dayOf(e.end.date) : sd + 1; return isNaN(sd) ? null : { id: String(e.id ?? ""), t: title, all: true, sd, ed: ed > sd ? ed : sd + 1, c }; }
   const s = Date.parse(e.start.dateTime), en = Date.parse(e.end?.dateTime ?? "");
-  return isNaN(s) ? null : { id: String(e.id ?? ""), t: title, all: false, s, e: isNaN(en) ? s + 3600000 : en, u, c };
+  return isNaN(s) ? null : { id: String(e.id ?? ""), t: title, all: false, s, e: isNaN(en) ? s + 3600000 : en, c };
 };
 const live = (ctx, today) => (ctx.state.ev ?? []).filter(x => x.all ? x.ed > today : x.e > ctx.now);
 const nextUp = (ctx, today) => {
@@ -130,7 +129,7 @@ widget = {
     const when = x => { if (x.all) return (x.sd <= today ? "今日" : md(x.sd)) + " 終日"; if (x.s <= ctx.now) return "今 · 〜" + hm(x.e); const d = startDay(x); return (d === today ? "今日 " : d === today + 1 ? "明日 " : md(d) + " ") + hm(x.s); };
     const todayN = evs.filter(isToday).length, head1 = ev === null ? "予定" : "今日 " + todayN + "件";
     const row = (x, h, font) => { const body = xl ? HStack({ spacing: 8, height: h, maxWidth: "infinity" }, Capsule({ fill: GCOLORS[x.c] ?? GDEFAULT, width: 4, height: 28, privacy: true }), t(x.t, font, "semibold", { lineLimit: 2, privacy: true, maxWidth: "infinity", frameAlign: "leading" }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, fixedSize: true })) : VStack({ align: "leading", spacing: font < 15 ? 0 : 2, lineGap: font < 15 ? 1 : 3, height: h, maxWidth: "infinity", frameAlign: "leading" }, t(x.t, font, "semibold", { lineLimit: 2, privacy: true }), t(when(x), 13, isNow(x) ? "semibold" : "regular", { color: isToday(x) ? WARM : gray, minScale: 0.75 }));
-      return x.u && f !== "small" ? Link(x.u, body) : body; };
+      return body; };
     const refresh = Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "更新", font: 15, color: gray, width: 32, height: 32 }));
     const events = (rowH, font = 13, head = head1, hasRefresh = true, warm = !hasRefresh) => {
       const title = t(head, 15, "semibold", { color: warm ? WARM : INK, maxWidth: "infinity", frameAlign: "leading", minScale: 0.7 }), pad = { trailing: hasRefresh ? 32 : 0 };
