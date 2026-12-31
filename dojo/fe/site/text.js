@@ -1,0 +1,66 @@
+// 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+function figure(kind, arg) {
+  if (kind === 'flow') return `<div class="flow">${arg.split('→').map(x => `<span>${inline(x.trim())}</span>`).join('<i aria-label="次に">→</i>')}</div>`;
+  if (kind === 'bars') {
+    const rows = arg.split('|').map(x => { const i = x.lastIndexOf(':'); return [x.slice(0, i).trim(), +x.slice(i + 1)]; }), max = Math.max(...rows.map(r => r[1]));
+    return `<div class="bars">${rows.map(([l, v]) => `<div><span>${esc(l)}</span><div><i style="width:${v / max * 100}%"></i></div><b>${v.toLocaleString()}</b></div>`).join('')}</div>`;
+  }
+  if (kind === 'cells') return `<div class="cells">${arg.split(' ').map(x => { const [l, v] = x.split(':'); return `<div${v && v !== '0' ? ' class="on"' : ''}><small>${esc(l)}</small><b>${esc(v) || '&nbsp;'}</b></div>`; }).join('')}</div>`;
+  if (kind === 'tree') return treeSvg(arg);
+  return '';
+}
+// 50(30(20,40),70(60,)) の形の2分木を描く
+function treeSvg(src) {
+  let p = 0; const nodes = [], lines = []; let order = 0;
+  const node = depth => {
+    let v = ''; while (p < src.length && !'(),'.includes(src[p])) v += src[p++];
+    if (!v) return null;
+    let l = null, r = null;
+    const me = { v, d: depth };
+    if (src[p] === '(') { p++; l = node(depth + 1); if (l) lines.push([me, l]); me.x = order++; if (src[p] === ',') { p++; r = node(depth + 1); if (r) lines.push([me, r]); } p++; } else me.x = order++;
+    nodes.push(me); return me;
+  };
+  node(0);
+  const W = order * 52, X = n => n.x * 52 + 26, Y = n => n.d * 58 + 24, H = Math.max(...nodes.map(n => n.d)) * 58 + 48;
+  return `<svg class="tree" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="木の図 ${esc(src)}">${lines.map(([a, b]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`).join('')}${nodes.map(n => `<circle cx="${X(n)}" cy="${Y(n)}" r="19"/><text x="${X(n)}" y="${Y(n) + 5}">${esc(n.v)}</text>`).join('')}</svg>`;
+}
+
+// runs に渡した配列へ、動かせる擬似言語（コードと呼出し）を集める。場所は data-run の番号で示す
+function rich(text, runs) {
+  const out = [], L = String(text || '').split('\n'); let i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (l.startsWith('```')) {
+      const [, lang, call] = l.match(/^```(\w*)(?: run=(.*))?$/) || [], code = [];
+      while (++i < L.length && !L[i].startsWith('```')) code.push(L[i]);
+      i++;
+      const src = code.join('\n');
+      if (lang === 'pseudo' && call != null && runs) { out.push(`<div class="runner" data-run="${runs.length}">${codeHtml(src)}</div>`); runs.push({ src, call }); }
+      else out.push(codeHtml(src));
+      continue;
+    }
+    if (l.startsWith('|')) {
+      const rows = []; while (i < L.length && L[i].startsWith('|')) rows.push(L[i++]);
+      const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim())), head = /^\|[\s:|-]+\|?$/.test(rows[1] || '');
+      out.push(`<div class="scroll"><table>${head ? `<thead><tr>${cells(rows[0]).map(c => `<th>${c}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(head ? 2 : 0).map(r => `<tr>${cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    const list = l.match(/^(- |\d+\. )/);
+    if (list) {
+      const re = list[1] === '- ' ? /^- / : /^\d+\. /, items = [];
+      while (i < L.length && re.test(L[i])) items.push(`<li>${inline(L[i++].replace(re, ''))}</li>`);
+      out.push(re.source.startsWith('^-') ? `<ul>${items.join('')}</ul>` : `<ol>${items.join('')}</ol>`); continue;
+    }
+    const f = l.match(/^>(\w+) (.+)$/);
+    if (f) out.push(figure(f[1], f[2])); else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    i++;
+  }
+  return out.join('');
+}
+// 行番号付きのコード。【 a 】は空欄として目立たせる
+function codeHtml(src, at) {
+  return `<div class="code"><ol>${src.split('\n').map((l, i) => `<li${i === at ? ' class="now"' : ''}>${esc(l).replace('【 a 】', '<mark>　空欄　</mark>') || ' '}</li>`).join('')}</ol></div>`;
+}

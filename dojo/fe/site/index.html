@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基本情報道場</title>
+<meta name="claude:search" content="基本情報技術者試験の解説集と問題集がセットになった学習アプリ。章ごとに解説を読み、問題を解くと、選択肢ごとの理由と解説の該当部分が見られる。間違えた問題は忘れた頃に出し直す。科目Bの擬似言語を1行ずつ動かして、変数の変化を確かめられる。青緑の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Noto+Sans+JP:wght@400;600;700&display=swap">
+<script>try{const t=localStorage.getItem('fed-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">基本情報道場</a>
+  <nav id="nav" aria-label="画面の切り替え"><a href="#home">ホーム</a><a href="#book">解説</a><a href="#drill">問題</a><a href="#lab">擬似言語</a><a href="#log">記録</a></nav>
+  <span id="status" role="status">記録を読み込み中…</span>
+</header>
+<main id="main" tabindex="-1"><p class="wait">読み込み中…</p></main>
+<script src="pseudo.js"></script>
+<script src="text.js"></script>
+<script src="runner.js"></script>
+<script src="store.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
