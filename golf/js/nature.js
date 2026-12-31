@@ -1,4 +1,5 @@
 // 空・山・芝・木・水。写真素材と事前計算した画像（img/）に、季節の色と光を実行時に付ける。
+// 葉・樹皮・芝の写真は ez-tree のもの（MIT License, Copyright (c) 2024 Daniel Greenheck。全文は img/LICENSE-ez-tree.txt）。
 const makeNature = (T, img, uni, R) => {
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = h => new T.Color(h), H = T.ShaderChunk;
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -30,7 +31,7 @@ const makeNature = (T, img, uni, R) => {
       float e=(el*57.29578+.4)/8.8;if(e<1.){float w=step(.5,u),x=clamp(fract(u*2.),.00013,.99987),y=clamp(1.-e,.004,.996);
         float cv=e<0.?1.:texture2D(tHill,vec2(x,1.-(w*3.+2.+y)/6.)).r;
         if(cv>.002){float l=texture2D(tHill,vec2(x,1.-(w*3.+y)/6.)).r,d=texture2D(tHill,vec2(x,1.-(w*3.+1.+y)/6.)).r,m=1200.*exp(d*3.0758),z=1.-exp(-m/7600.);
-          vec3 g=mix(hillC,vec3(.55),snow*smoothstep(.62,.9,d))*(.16+l*1.15);g=mix(g,mix(hor,top,.30)*.93,z);c=mix(c,g,cv);}}
+          vec3 g=mix(hillC,vec3(.55),snow*smoothstep(.62,.9,d))*(.16+l*1.15);g=mix(hillC*.60,g,smoothstep(.10,.30,e));g=mix(g,mix(hor,top,.30)*.93,z);c=mix(c,g,cv);}}
       return c;}`;
   const dome = new T.Mesh(new T.SphereGeometry(1900, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: S,
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -74,9 +75,9 @@ const makeNature = (T, img, uni, R) => {
     E(h.green, 1.14); g.fillStyle = P.fringe; g.fill();
     g.save(); E(h.green); g.fillStyle = P.green; g.fill(); if (!mask) { g.clip(); for (let i = -18; i < 18; i++) { g.globalAlpha = 0.055; g.fillStyle = i % 2 ? '#fbffd8' : '#0f4a1c'; g.fillRect(h.green.x + i * 0.9, h.green.z - 26, 0.9, 52); } for (let i = 0; i < 90; i++) spot(rnd() < 0.5 ? '#dfe3a0' : '#1f5a28', h.green.x + (rnd() - 0.5) * 30, h.green.z + (rnd() - 0.5) * 30, 1 + rnd() * 3, 1 + rnd() * 3, 0, 0.05 + rnd() * 0.07); } g.restore();
     const d = sun; for (const b of h.bunkers) {
-      if (!mask) { E(b, 1.16); g.globalAlpha = 0.35; g.fillStyle = P.deep; g.fill(); E(b, 1.07); g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1; } E(b); g.fillStyle = P.sand; g.fill();
+      if (!mask) { E(b, 1.16); g.globalAlpha = 0.3; g.fillStyle = P.deep; g.fill(); E(b, 1.06); g.globalAlpha = 0.6; g.fill(); g.globalAlpha = 1; } E(b); g.fillStyle = P.sand; g.fill();
       if (mask) continue; g.save(); E(b); g.clip(); // 太陽側の縁の影と、レーキの筋
-      for (let i = 0; i < 5; i++) { g.strokeStyle = '#5d4a2a'; g.globalAlpha = 0.17; g.lineWidth = 0.35 + i * 0.34; g.beginPath(); g.ellipse(b.x - d.x * 0.35, b.z - d.z * 0.35, b.rx * 1.03, b.rz * 1.03, b.rot, 0, 7); g.stroke(); }
+      for (let i = 0; i < 5; i++) { g.strokeStyle = '#6b5632'; g.globalAlpha = 0.09; g.lineWidth = 0.35 + i * 0.34; g.beginPath(); g.ellipse(b.x - d.x * 0.35, b.z - d.z * 0.35, b.rx * 1.03, b.rz * 1.03, b.rot, 0, 7); g.stroke(); }
       if (sc > 9) { g.lineWidth = 0.05; for (let i = -30; i < 30; i++) for (const [o, c, a] of [[0, '#8d7748', 0.28], [0.06, '#fff8e2', 0.3]]) { g.globalAlpha = a; g.strokeStyle = c; g.beginPath(); g.moveTo(b.x - 9, b.z + i * 0.26 + o); g.quadraticCurveTo(b.x, b.z + i * 0.26 + 1.3 + o, b.x + 9, b.z + i * 0.26 + o); g.stroke(); } }
       g.restore();
     }
@@ -135,10 +136,10 @@ const makeNature = (T, img, uni, R) => {
   }
 
   // ---- ボールのまわりの草。色は足もとの地面から取り、継ぎ目を見せない ----
-  const MAXG = 9000; let grassN = MAXG;
+  const MAXG = 8000; let grassN = MAXG;
   const grass = (() => {
     const p = [], n = [], uv = [], rnd = makeRng(33);
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 11; i++) {
       const a = i * 2.4 + rnd(), q = 0.1 + rnd() * 0.9, l = (rnd() - 0.35) * 0.7, h = 0.5 + rnd() * 0.5, w = 0.030 + rnd() * 0.022, c = Math.cos(a), s = Math.sin(a), b = a + (rnd() - 0.5) * 2, tx = -Math.sin(b) * w, tz = Math.cos(b) * w;
       const at = (t, k, e) => { const r = q + l * t * t; return [c * r + tx * k * e, h * (t - 0.18 * t * t), s * r + tz * k * e]; }, A = [at(0, 1, 1), at(0, 1, -1), at(0.55, 0.8, 1), at(0.55, 0.8, -1), at(1, 0, 0)];
       for (const [t, k] of [[0, 0], [1, 0], [2, 0.55], [1, 0], [3, 0.55], [2, 0.55], [2, 0.55], [3, 0.55], [4, 1]]) { p.push(...A[t]); n.push(c * 0.35, 1, s * 0.35); uv.push(0.5, k); }
@@ -188,12 +189,12 @@ const makeNature = (T, img, uni, R) => {
   function broad(seed, cell, o = {}) {
     const rnd = makeRng(seed), W = bag(), L = bag(), lobes = [], n = o.lobes || 13, fork = o.fork || 0.27;
     for (let i = 0; i < n; i++) { const t = i / (n - 1), y = lerp(0.40, 0.87, t) + (rnd() - 0.5) * 0.06, env = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.60) / 0.36, 2))), r = i === n - 1 ? 0.02 : (0.60 + rnd() * 0.4) * env * 0.205, a = i * 2.4 + rnd() * 0.7; lobes.push({ c: V(Math.cos(a) * r, y, Math.sin(a) * r), r: 0.095 + rnd() * 0.04 }); }
-    const lean = V((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.05), spine = t => V(lean.x * t * t + Math.sin(t * 5) * 0.008, t * 0.74, lean.z * t * t); tube(W, [0, 0.12, 0.28, 0.45, 0.65, 0.85, 1].map(spine), 0.021, 0.004, 9, 0);
+    const lean = V((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.05), spine = t => V(lean.x * t * t + Math.sin(t * 5) * 0.008, t * 0.74, lean.z * t * t); tube(W, (o.low ? [0, 0.3, 0.65, 1] : [0, 0.12, 0.28, 0.45, 0.65, 0.85, 1]).map(spine), 0.021, 0.004, o.low ? 5 : 9, 0);
     for (const l of lobes) {
-      const s = spine(clamp((l.c.y - 0.16 - rnd() * 0.08) / 0.74, fork / 0.74, 0.9)), m = s.clone().lerp(l.c, 0.5).add(V((rnd() - 0.5) * 0.04, -0.018, (rnd() - 0.5) * 0.04)); tube(W, [s, m, l.c], 0.0085, 0.003, 5, 0);
-      for (let k = 0; k < 4; k++) { const e = l.c.clone().add(V(rnd() - 0.5, rnd() * 0.7 - 0.2, rnd() - 0.5).normalize().multiplyScalar(l.r * 0.9)); tube(W, [m.clone().lerp(l.c, 0.4 + rnd() * 0.6), e], 0.003, 0.0012, 3, 0); }
-      const c = o.cards || 17; for (let k = 0; k < c; k++) {
-        const u = 1 - 2 * (k + 0.5) / c, a = k * 2.4 + rnd() * 0.8, s2 = Math.sqrt(1 - u * u), d = V(Math.cos(a) * s2, u * 0.8 + 0.12, Math.sin(a) * s2).normalize(), size = (o.size || 0.135) * (0.8 + rnd() * 0.45), at = l.c.clone().addScaledVector(d, l.r * (0.15 + rnd() * 0.35));
+      const s = spine(clamp((l.c.y - 0.16 - rnd() * 0.08) / 0.74, fork / 0.74, 0.9)), m = s.clone().lerp(l.c, 0.5).add(V((rnd() - 0.5) * 0.04, -0.018, (rnd() - 0.5) * 0.04)); tube(W, o.low ? [s, l.c] : [s, m, l.c], 0.0085, 0.003, o.low ? 3 : 5, 0);
+      for (let k = 0; k < 4; k++) { if (o.low) { rnd(); rnd(); rnd(); rnd(); continue; } const e = l.c.clone().add(V(rnd() - 0.5, rnd() * 0.7 - 0.2, rnd() - 0.5).normalize().multiplyScalar(l.r * 0.9)); tube(W, [m.clone().lerp(l.c, 0.4 + rnd() * 0.6), e], 0.003, 0.0012, 3, 0); }
+      const c = (o.cards || 17) * (o.low ? 0.45 : 1) | 0; for (let k = 0; k < c; k++) {
+        const u = 1 - 2 * (k + 0.5) / c, a = k * 2.4 + rnd() * 0.8, s2 = Math.sqrt(1 - u * u), d = V(Math.cos(a) * s2, u * 0.8 + 0.12, Math.sin(a) * s2).normalize(), size = (o.size || 0.135) * (o.low ? 1.38 : 1) * (0.8 + rnd() * 0.45), at = l.c.clone().addScaledVector(d, l.r * (0.15 + rnd() * 0.35));
         d.add(V((rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.5 - (o.droop || 0), (rnd() - 0.5) * 0.7)).normalize();
         card(L, at, d, rnd() * 6.3, size, size, cell, (x, y, z) => V(x, (y - 0.56) * 0.8, z).multiplyScalar(2.6).add(V(x - l.c.x, y - l.c.y + 0.02, z - l.c.z).multiplyScalar(3.4)).normalize(), (x, y, z) => { const q = Math.hypot(x / 0.30, (y - 0.60) / 0.38, z / 0.30), k2 = clamp((y - l.c.y) / l.r * 0.5 + 0.5, 0, 1); return clamp(0.20 + 0.62 * smooth(0.25, 1, q) * (0.45 + 0.55 * k2) + 0.22 * smooth(0.35, 0.95, y), 0.16, 1); });
       }
@@ -201,15 +202,15 @@ const makeNature = (T, img, uni, R) => {
     return { wood: toGeo(W), leaf: toGeo(L) };
   }
   // 針葉樹。まっすぐな幹に、輪になった枝が下ほど長く垂れる
-  function conifer(seed) {
-    const rnd = makeRng(seed), W = bag(), L = bag(); tube(W, [0, 0.1, 0.4, 0.7, 0.97].map(t => V(Math.sin(t * 4) * 0.006, t, 0)), 0.02, 0.002, 8, 0.5);
+  function conifer(seed, low) {
+    const rnd = makeRng(seed), W = bag(), L = bag(); tube(W, [0, 0.1, 0.4, 0.7, 0.9].map(t => V(Math.sin(t * 4) * 0.006, t, 0)), 0.02, 0.002, 8, 0.5);
     for (let i = 0; i < 21; i++) {
       const t = i / 20, y = lerp(0.17, 0.965, Math.pow(t, 0.92)), len = (0.27 * Math.pow(1 - t, 0.78) + 0.03) * (0.82 + rnd() * 0.3), m = t > 0.85 ? 4 : 6;
       for (let k = 0; k < m; k++) {
-        const a = i * 1.1 + k * Math.PI * 2 / m + rnd() * 0.5, d = V(Math.cos(a), lerp(-0.20, 0.55, t * t) + (rnd() - 0.5) * 0.2, Math.sin(a)).normalize(), at = V(Math.cos(a) * 0.006, y, Math.sin(a) * 0.006); if (t < 0.7 && k % 2) tube(W, [at, at.clone().addScaledVector(d, len * 0.6)], 0.0035, 0.001, 3, 0.5);
+        const a = i * 1.1 + k * Math.PI * 2 / m + rnd() * 0.5, d = V(Math.cos(a), lerp(-0.20, 0.55, t * t) + (rnd() - 0.5) * 0.2, Math.sin(a)).normalize(), at = V(Math.cos(a) * 0.006, y, Math.sin(a) * 0.006); if (!low && t < 0.7 && k % 2) tube(W, [at, at.clone().addScaledVector(d, len * 0.6)], 0.0035, 0.001, 3, 0.5);
         const nn = (x, yy, z) => V(x, (yy - y) * 0.6 + 0.09, z).normalize(), sh = (x, yy, z) => clamp(0.22 + 0.72 * smooth(0.1, 1, Math.hypot(x, z) / Math.max(len, 0.05)) + 0.15 * t, 0.16, 1);
-        for (const [r, q] of [[0.1, 0.12], [1.3, 0.05]]) card(L, at.clone().addScaledVector(d, len * q), d, r + (rnd() - 0.5) * 0.6, len * 0.92 + 0.02, len * 0.95 + 0.02, 2, nn, sh);
-        if (t < 0.6) { const e = at.clone().addScaledVector(d, len * 0.42); for (const s of [-1, 1]) { const d2 = d.clone().applyAxisAngle(V(0, 1, 0), s * 0.75); card(L, e, d2, 0.2, len * 0.55, len * 0.58, 2, nn, sh); } }
+        for (const [r, q] of low ? [[0.5, 0.08]] : [[0.1, 0.12], [1.3, 0.05]]) card(L, at.clone().addScaledVector(d, len * q), d, r + (rnd() - 0.5) * 0.6, len * (low ? 1.25 : 0.92) + 0.02, len * 0.95 + 0.02, 2, nn, sh);
+        if (!low && t < 0.6) { const e = at.clone().addScaledVector(d, len * 0.42); for (const s of [-1, 1]) { const d2 = d.clone().applyAxisAngle(V(0, 1, 0), s * 0.75); card(L, e, d2, 0.2, len * 0.55, len * 0.58, 2, nn, sh); } }
       }
     }
     card(L, V(0, 0.90, 0), V(0.03, 1, 0).normalize(), 0.4, 0.07, 0.11, 2, () => V(0, 1, 0), () => 1); card(L, V(0, 0.90, 0), V(0.03, 1, 0).normalize(), 2, 0.07, 0.11, 2, () => V(0, 1, 0), () => 1);
@@ -217,63 +218,69 @@ const makeNature = (T, img, uni, R) => {
   }
   const twigs = (() => { // 冬の細枝
     const c = canvas(512, 512), g = c.getContext('2d'), rnd = makeRng(4); g.strokeStyle = '#a89a8c'; g.lineCap = 'round'; g.translate(0, 256);
-    const go = (x, y, a, l, w) => { for (let i = 0; i < l; i += 5) { const nx = x + Math.cos(a) * 5, ny = y + Math.sin(a) * 5; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (rnd() - 0.5) * 0.22; w = Math.max(1.1, w * 0.985); if (w > 1.15 && rnd() < 0.16) go(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.5), (l - i) * (0.5 + rnd() * 0.35), w * 0.7); } };
+    const go = (x, y, a, l, w) => { for (let i = 0; i < l; i += 5) { const nx = x + Math.cos(a) * 5, ny = y + Math.sin(a) * 5; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (rnd() - 0.5) * 0.22; w = Math.max(1.1, w * 0.985); if (w > 1.15 && rnd() < 0.105) go(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.5), (l - i) * (0.5 + rnd() * 0.35), w * 0.7); } };
     g.save(); g.beginPath(); g.rect(256, -252, 252, 250); g.clip(); for (let i = 0; i < 3; i++) go(382, -2, -Math.PI / 2 + (i - 1) * 0.35, 235 - Math.abs(i - 1) * 40, 4.5); g.restore();
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.keep = true; return t;
   })();
   const cut = { value: 0.03 }; // 影や遠くの木の絵を焼くときだけ、抜きの境目を固くする
-  function leafMat(map) {
+  function leafMat(map, thick = 0.28) {
     const m = new T.MeshLambertMaterial({ map, side: T.DoubleSide, vertexColors: true }); m.alphaToCoverage = true;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uni, { uCut: cut, sunD: { value: sun } });
       s.vertexShader = 'uniform float uTime;uniform vec2 uWind;varying vec3 wp;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY(4.5)}\nwp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`);
       s.fragmentShader = 'uniform float uCut;uniform vec3 sunD;varying vec3 wp;\n' + s.fragmentShader.replace('#include <alphatest_fragment>', `
-        { vec2 dx=dFdx(vMapUv*1024.),dy=dFdy(vMapUv*1024.);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));float a=diffuseColor.a*(1.+lod*.28);
+        { vec2 dx=dFdx(vMapUv*1024.),dy=dFdy(vMapUv*1024.);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));float a=diffuseColor.a*(1.+lod*${thick.toFixed(2)});
           a=(a-.42)/max(fwidth(a),.02)+.5;if(a<uCut)discard;diffuseColor.a=uCut>.4?1.:clamp(a,0.,1.); }`).replace('#include <normal_fragment_begin>', ONE)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
-          float thru=pow(max(dot(normalize(wp-cameraPosition),sunD),0.),2.);reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vColor.r*(.05+thru*.32)*vec3(1.,1.,.7);
-        #endif`);
+          float thru=pow(max(dot(normalize(wp-cameraPosition),sunD),0.),2.);reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.05+thru*.30)*vec3(1.,1.,.7);
+        #endif
+        reflectedLight.indirectDiffuse*=1.3;`);
     }; return m;
   }
   let kit = null;
   const species = sn => { // 季節ごとの樹種。[形, 葉の材質, 割合, 色]
-    kit = kit || { oak: broad(3, 0), ash: broad(8, 1, { lobes: 12, size: 0.15, droop: 0.15 }), sakura: broad(21, 3, { lobes: 15, size: 0.125, fork: 0.2, cards: 20 }), bare: broad(14, 1, { lobes: 14, size: 0.17, cards: 9 }), pine: conifer(5), leaf: leafMat(leafMap), twig: leafMat(twigs), bark: new T.MeshLambertMaterial({ map: bark, color: '#b9aea2' }) };
-    return [...(sn === 0 ? [['sakura', 0.62, pal.tree], ['ash', 0.38, pal.fresh]] : sn === 5 ? [['bare', 0.72, ['#8d7f74', '#988a7d', '#80746a', '#a09284']], ['oak', 0.28, pal.fresh]] : [['oak', 0.52, pal.tree], ['ash', 0.48, pal.tree]]), ['pine', 0, [pal.pine]]];
+    const two = (a, b, o = {}) => ({ ...broad(a, b, o), low: broad(a, b, { ...o, low: true }) });
+    kit = kit || { oak: two(3, 0), ash: two(8, 1, { lobes: 12, size: 0.15, droop: 0.15 }), sakura: two(21, 3, { lobes: 15, size: 0.125, fork: 0.2, cards: 20 }), bare: two(14, 1, { lobes: 12, size: 0.185, cards: 6 }), pine: { ...conifer(5), low: conifer(5, true) }, leaf: leafMat(leafMap), twig: leafMat(twigs, 0.10), bark: new T.MeshLambertMaterial({ map: bark, color: '#b9aea2' }) };
+    return [...(sn === 0 ? [['sakura', 0.62, pal.tree], ['ash', 0.38, pal.fresh]] : sn === 5 ? [['bare', 0.72, ['#d8cabb', '#e4d8ca', '#c9bcae', '#efe4d6']], ['oak', 0.28, pal.fresh]] : [['oak', 0.52, pal.tree], ['ash', 0.48, pal.tree]]), ['pine', 0, [pal.pine]]];
   };
   const mats = n => n === 'bare' ? kit.twig : kit.leaf;
   function forest(h) {
-    const grp = new T.Group(), rnd = makeRng(h.seed + 11), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sp = species(season), near = new T.Group(); grp.add(near); grp.near = near;
+    const grp = new T.Group(), rnd = makeRng(h.seed + 11), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sp = species(season), near = new T.Group(); grp.add(near); grp.near = near; near.cells = [];
     sp.forEach(([name, share, cols], si) => {
       const list = h.trees.filter(t => { if (t.kind) return name === 'pine'; if (name === 'pine') return false; const u = (t.tone * 7.31) % 1; return si ? u >= sp[0][1] : u < sp[0][1]; }); if (!list.length) return;
-      const g = kit[name], w = new T.InstancedMesh(g.wood, kit.bark, list.length), l = new T.InstancedMesh(g.leaf, mats(name), list.length); w.frustumCulled = l.frustumCulled = false; near.add(w, l);
-      list.forEach((t, i) => { M.compose(V(t.x, h.height(t.x, t.z) - 0.12, t.z), q.setFromEuler(e.set((rnd() - 0.5) * 0.05, rnd() * 6.3, (rnd() - 0.5) * 0.05)), V(t.r / 0.3, t.h * 1.02, t.r / 0.3)); w.setMatrixAt(i, M); l.setMatrixAt(i, M); l.setColorAt(i, C(cols[Math.floor(rnd() * cols.length)]).offsetHSL((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.045)); });
+      const g = kit[name], cells = {}; list.forEach(t => (cells[Math.floor(t.z / 60)] = cells[Math.floor(t.z / 60)] || []).push(t)); // 奥行き60mごとに分け、見えない所は描かず、遠い所は簡略版にする
+      for (const c of Object.values(cells)) {
+        const im = (geo, m) => { const o = new T.InstancedMesh(geo, m, c.length); near.add(o); return o; }, hi = [im(g.wood, kit.bark), im(g.leaf, mats(name))], lo = [im(g.low.wood, kit.bark), im(g.low.leaf, mats(name))], B = new T.Box3();
+        c.forEach((t, i) => { const y = h.height(t.x, t.z), k = C(cols[Math.floor(rnd() * cols.length)]).offsetHSL((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.045); M.compose(V(t.x, y - 0.12, t.z), q.setFromEuler(e.set((rnd() - 0.5) * 0.05, rnd() * 6.3, (rnd() - 0.5) * 0.05)), V(t.r / 0.3, t.h * 1.02, t.r / 0.3)); for (const o of [...hi, ...lo]) o.setMatrixAt(i, M); hi[1].setColorAt(i, k); lo[1].setColorAt(i, k); B.expandByPoint(V(t.x - 5, y - 1, t.z - 5)).expandByPoint(V(t.x + 5, y + t.h * 1.2, t.z + 5)); });
+        const S = B.getBoundingSphere(new T.Sphere()); for (const o of [...hi, ...lo]) o.boundingSphere = S; near.cells.push({ hi, lo, B });
+      }
     });
     // コースの外の林。自前の木を描いた絵を、カメラへ向けた板に貼る
     const spots = [], ob = h.half + 45, links = h.site === 'links'; for (let i = 0; i < 9000 && spots.length < beltN; i++) {
       const x = (rnd() - 0.5) * 2 * (ob + 230 + Math.abs(h.bend) / 2), z = lerp(150, -h.end - 330, rnd()), off = Math.abs(x - h.centerX(clamp(z, -h.end, 0))), out = Math.max(off - ob, -h.end - 58 - z, z - 58); if (out < 0 || rnd() > Math.exp(-out / 85)) continue; if (h.strip && x * h.strip.side > h.strip.x - 9 && (links || x * h.strip.side < h.strip.x + 54)) continue; if (links && out < 70 && rnd() < 0.75) continue; spots.push([x, z, out]);
     }
     spots.sort((a, b) => b[1] - a[1]); const pg = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), belt = new T.InstancedMesh(pg, beltMat(), Math.max(1, spots.length)), cell = new Float32Array(spots.length * 2 || 2); belt.count = spots.length; belt.frustumCulled = false;
-    spots.forEach(([x, z, out], i) => { const u = rnd(), k = u < 0.36 ? sp.length - 1 : u < 0.36 + 0.64 * sp[0][1] ? 0 : 1, hh = (k === sp.length - 1 ? 10 : 8) + rnd() * 6 + Math.min(4, out * 0.03), w = hh * 0.7 * (0.85 + rnd() * 0.4); M.compose(V(x, h.height(x, z) - 0.3, z), q.identity(), V(w, hh * 1.06, 1)); belt.setMatrixAt(i, M); cell[i * 2] = k; cell[i * 2 + 1] = rnd() < 0.5 ? 1 : -1; const cl = sp[k][2]; belt.setColorAt(i, C(cl[Math.floor(rnd() * cl.length)]).offsetHSL((rnd() - 0.5) * 0.02, 0, (rnd() - 0.5) * 0.05)); });
+    spots.forEach(([x, z, out], i) => { const u = rnd(), k = u < 0.36 ? sp.length - 1 : u < 0.36 + 0.64 * sp[0][1] ? 0 : 1, hh = (k === sp.length - 1 ? 10 : 8) + rnd() * 6 + Math.min(4, out * 0.03), w = hh * 0.92 * (0.85 + rnd() * 0.35); M.compose(V(x, h.height(x, z) - 0.3, z), q.identity(), V(w, hh * 1.14, 1)); belt.setMatrixAt(i, M); cell[i * 2] = k; cell[i * 2 + 1] = rnd() < 0.5 ? 1 : -1; const cl = sp[k][2]; belt.setColorAt(i, C(cl[Math.floor(rnd() * cl.length)]).offsetHSL((rnd() - 0.5) * 0.02, 0, (rnd() - 0.5) * 0.05)); });
     pg.setAttribute('cell', new T.InstancedBufferAttribute(cell, 2)); grp.add(belt); grp.belt = belt; return grp;
   }
   let beltN = 1300; const cardRT = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, samples: 4 });
   const beltMat = () => { const m = new T.ShaderMaterial({ fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {}]), side: T.DoubleSide,
     vertexShader: `attribute vec2 cell;varying vec2 vU;varying vec3 vC;\n#include <fog_pars_vertex>
       void main(){vec3 b=(modelMatrix*instanceMatrix[3]).xyz;float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);vec2 f=normalize(cameraPosition.xz-b.xz+1e-4);
-        vec3 p=b+vec3(f.y,0.,-f.x)*position.x*sx*cell.y+vec3(0.,position.y*sy,0.);vU=vec2((cell.x+uv.x)*.25,uv.y);vC=instanceColor;vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+        vec3 vd=normalize(cameraPosition-b),up=normalize(vec3(0.,1.,0.)-vd*max(vd.y,0.)*.9);vec3 p=b+vec3(f.y,0.,-f.x)*position.x*sx*cell.y+up*position.y*sy;vU=vec2((cell.x+uv.x)*.25,uv.y);vC=instanceColor;vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
     fragmentShader: `uniform sampler2D map;varying vec2 vU;varying vec3 vC;\n#include <common>\n#include <fog_pars_fragment>
       void main(){vec4 t=texture2D(map,vU);float a=(t.a-.40)/max(fwidth(t.a),.02)+.5;if(a<.03)discard;gl_FragColor=vec4(t.rgb/max(t.a,.12)*vC*mix(.5,1.,smoothstep(.0,.45,vU.y)),clamp(a,0.,1.));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
     m.uniforms.map = { value: cardRT.texture }; m.alphaToCoverage = true; return m; };
   function bake(lights) { // 遠くの木の絵と、地面に落ちる木の影
-    const pr = R.getRenderTarget(), pa = R.getClearAlpha(), pc = R.getClearColor(C('#000')), s = new T.Scene(), sp = species(season), M = new T.Matrix4(), cw = 0.7; cut.value = 0.5;
-    lights.forEach(l => s.add(l.clone())); const cam = new T.OrthographicCamera(0, cw * 4, 1.06, 0, 0.1, 20); cam.position.set(0, 0, 8); const tmp = [], fog = null; s.fog = fog;
+    const pr = R.getRenderTarget(), pa = R.getClearAlpha(), pc = R.getClearColor(C('#000')), s = new T.Scene(), sp = species(season), M = new T.Matrix4(), cw = 0.92; cut.value = 0.5;
+    lights.forEach(l => s.add(l.clone())); const cam = new T.OrthographicCamera(0, cw * 4, 1.14, 0, 0.1, 20); cam.position.set(0, 0, 8); const tmp = [], fog = null; s.fog = fog;
     sp.forEach(([n], i) => { for (const [g, m] of [[kit[n].wood, kit.bark], [kit[n].leaf, mats(n)]]) { const o = new T.InstancedMesh(g, m, 1); o.setMatrixAt(0, M.makeTranslation(cw * (i + 0.5), 0.02, 0)); if (m !== kit.bark) o.setColorAt(0, C('#fff')); o.frustumCulled = false; s.add(o); tmp.push(o); } });
     R.setRenderTarget(cardRT); R.setClearColor('#000', 0); R.clear(); R.render(s, cam); tmp.forEach(o => o.dispose()); s.traverse(o => { if (o.isLight && o.dispose) o.dispose(); });
     if (G && trees) {
       const dark = (map) => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: map }, bx: G.u.bx, sl: G.u.sl }, vertexShader: 'uniform vec4 bx;uniform vec2 sl;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vec2 q=w.xz-sl*w.y;gl_Position=vec4((q.x-bx.x)/bx.z*2.-1.,1.-(q.y-bx.y)/bx.w*2.,0.,1.);}', fragmentShader: map ? 'uniform sampler2D map;varying vec2 vU;void main(){if(texture2D(map,vU).a<.4)discard;gl_FragColor=vec4(0.,0.,0.,.62);}' : 'void main(){gl_FragColor=vec4(0.,0.,0.,1.);}' });
-      const D = new Map([[kit.leaf, dark(leafMap)], [kit.twig, dark(twigs)], [kit.bark, dark(null)]]), ss = new T.Scene(), par = trees.near.parent; ss.add(trees.near); const back = trees.near.children.map(o => o.material); trees.near.children.forEach(o => { o.material = D.get(o.material); });
-      R.setRenderTarget(G.rt); R.setClearColor('#fff', 1); R.clear(); R.render(ss, cam); trees.near.children.forEach((o, i) => { o.material = back[i]; }); par.add(trees.near); D.forEach(m => m.dispose());
+      const D = new Map([[kit.leaf, dark(leafMap)], [kit.twig, dark(twigs)], [kit.bark, dark(null)]]), ss = new T.Scene(), par = trees.near.parent; ss.add(trees.near); const back = trees.near.children.map(o => o.material); trees.near.children.forEach(o => { o.material = D.get(o.material); }); trees.near.cells.forEach(c => { c.hi.forEach(o => { o.visible = true; o.frustumCulled = false; }); c.lo.forEach(o => { o.visible = false; }); });
+      R.setRenderTarget(G.rt); R.setClearColor('#fff', 1); R.clear(); R.render(ss, cam); trees.near.children.forEach((o, i) => { o.material = back[i]; o.frustumCulled = true; }); par.add(trees.near); D.forEach(m => m.dispose());
     }
     R.setRenderTarget(pr); R.setClearColor(pc, pa); cut.value = 0.03;
   }
@@ -297,10 +304,12 @@ const makeNature = (T, img, uni, R) => {
   // ---- まとめ ----
   let trees = null, course = null;
   function load(h, sn, p, dir) {
-    if (course) { course.removeFromParent(); course.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(kit).some(k => k.wood === o.geometry || k.leaf === o.geometry)) o.geometry.dispose(); if (o.material && !Object.values(kit).includes(o.material)) o.material.dispose(); }); for (const k of ['map', 'mask', 'gMap', 'gMask', 'rt']) G[k].dispose(); }
+    if (course) { course.removeFromParent(); course.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(kit).some(k => k.wood === o.geometry || k.leaf === o.geometry || (k.low && (k.low.wood === o.geometry || k.low.leaf === o.geometry)))) o.geometry.dispose(); if (o.material && !Object.values(kit).includes(o.material)) o.material.dispose(); }); for (const k of ['map', 'mask', 'gMap', 'gMask', 'rt']) G[k].dispose(); }
     hole = h; pal = p; season = sn; sun.copy(dir); S.top.value.set(p.top); S.hor.value.set(p.hor); S.sunC.value.set(p.sun); S.sunD.value.copy(dir); S.sunA.value = Math.atan2(dir.x, dir.z); S.hillC.value.set(p.hill); S.tCloud.value = clouds[p.cloud - 1]; S.cloudK.value = p.cloudK ?? 1; S.snow.value = sn === 5 ? 1 : 0;
     course = new T.Group(); trees = forest(h); course.add(ground(h), trees, water(h)); grass.relink(); return course;
   }
-  const lighter = () => { grassN = Math.max(2200, grassN * 0.55 | 0); grass.count = Math.min(grass.count, grassN); if (trees) trees.belt.count = Math.min(trees.belt.count, beltN = Math.max(500, beltN * 0.6 | 0)); };
-  return { dome, grass, load, plant, envMap, bake, lighter };
+  function detail(p) { if (trees) for (const c of trees.near.cells) { const near = c.B.distanceToPoint(p) < lod; c.hi.forEach(o => { o.visible = near; }); c.lo.forEach(o => { o.visible = !near; }); } }
+  let lod = 60;
+  const lighter = () => { lod *= 0.6; grassN = Math.max(2200, grassN * 0.55 | 0); grass.count = Math.min(grass.count, grassN); if (trees) trees.belt.count = Math.min(trees.belt.count, beltN = Math.max(500, beltN * 0.6 | 0)); };
+  return { dome, grass, detail, load, plant, envMap, bake, lighter };
 };

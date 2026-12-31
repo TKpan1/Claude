@@ -353,7 +353,7 @@
 
   try {
     if (!window.THREE) throw new Error('three');
-    View.init(gl); resize(); addEventListener('resize', resize); title();
+    const shown = () => { gl.style.opacity = 1; }; View.init(gl, shown); setTimeout(shown, 9000); resize(); addEventListener('resize', resize); title();
     let last = performance.now(); const loop = t => { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); View.pace(t - last); last = t; frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   } catch (err) {
     console.error(err); show('title', false); show('fail', true); $('fail').textContent = err.message === 'three' ? '3Dの部品を読み込めませんでした。通信を確かめて、開き直してください。' : 'この端末では3D表示（WebGL）が使えないため、遊べません。';

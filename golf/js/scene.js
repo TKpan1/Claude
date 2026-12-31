@@ -5,7 +5,7 @@ const PAL = [
   { top: '#2766b4', hor: '#c4d9ea', sun: '#fffaf0', sunI: 3.9, amb: 1.5, dir: [0.42, 0.95, 0.38], rough: '#57713a', deep: '#4a6232', fair: '#6f8e46', green: '#7f9f56', sand: '#ecdfbd', tree: ['#557c37', '#628a3d', '#4b7033', '#6f9444'], pine: '#385a35', leaf: '#ffffff', hill: '#2c5026', cloud: 1 },
   { top: '#3a75b8', hor: '#d6e0e4', sun: '#fff0d6', sunI: 3.6, amb: 1.45, dir: [-0.78, 0.66, 0.28], rough: '#757f48', deep: '#646e3d', fair: '#8b9a55', green: '#90a660', sand: '#e6d8b2', tree: ['#8a9546', '#a29d48', '#728c40', '#b3a452'], pine: '#466138', leaf: '#dccf86', hill: '#52682f', cloud: 2 },
   { top: '#3e74b3', hor: '#e2dccb', sun: '#ffe2b8', sunI: 3.7, amb: 1.35, dir: [0.86, 0.50, 0.24], rough: '#827c4c', deep: '#706b42', fair: '#949a58', green: '#94a65e', sand: '#e6d5ab', tree: ['#a8482c', '#c07a34', '#8f3a28', '#c9a044', '#7d8a40'], pine: '#4b5f37', leaf: '#d8692f', hill: '#7d5a34', cloud: 2 },
-  { top: '#4a78b4', hor: '#e6d8c8', sun: '#ffdcb4', sunI: 3.4, amb: 1.45, dir: [-0.80, 0.42, -0.42], rough: '#a1956c', deep: '#8b7f5e', fair: '#aaa074', green: '#9aa870', sand: '#e6d8b6', tree: ['#8d7f74'], fresh: ['#55703c', '#4b6638'], pine: '#435a3c', leaf: '#fff6e6', hill: '#6b6350', cloud: 2, cloudK: 0.9 },
+  { top: '#4576b6', hor: '#e2dedb', sun: '#ffdcb4', sunI: 3.4, amb: 1.45, dir: [-0.80, 0.42, -0.42], rough: '#a1956c', deep: '#8b7f5e', fair: '#aaa074', green: '#9aa870', sand: '#e6d8b6', tree: ['#8d7f74'], fresh: ['#55703c', '#4b6638'], pine: '#435a3c', leaf: '#fff6e6', hill: '#6b6350', cloud: 2, cloudK: 0.9 },
 ];
 const HAIR = ['#8a6f60', '#8a6f60', '#8a6f60', '#8a6f60', '#a9a29c', '#f4f1ea']; // 髪の写真に掛ける色
 const FORM = [0, 1, 2, 2, 3, 4], FACE = [1, 1, 1, 1, 2, 3]; // 年代ごとの体型と肌
@@ -46,7 +46,7 @@ const View = (() => {
     Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.022; sun.shadow.radius = 2.2;
     scene.add(sun, sun.target);
 
-    nature = makeNature(T, img, uni, R); scene.add(nature.dome, nature.grass);
+    ['skin1', 'skin2', 'skin3'].forEach(n => img(n)); nature = makeNature(T, img, uni, R); scene.add(nature.dome, nature.grass);
     T.DefaultLoadingManager.onLoad = () => { loaded = true; if (hole) relight(true); if (ready) { ready(); ready = null; } }; // 写真素材がそろってから、映り込み・影・遠くの木の絵を作る
 
     ball = mesh(new T.SphereGeometry(BALL_R, 28, 20), new T.MeshStandardMaterial({ color: '#f7f7f4', roughness: 0.3, emissive: '#fff', emissiveIntensity: 0.10, bumpMap: dimples(), bumpScale: 1.2 }));
@@ -215,17 +215,17 @@ const View = (() => {
     blob.position.set(ball.position.x, gy + 0.02, ball.position.z); blob.scale.setScalar(Math.max(1, bd / 3.8)); blob.visible = ball.position.y - gy > 0.12;
     const fd = cam.position.distanceTo(flag.position); flag.pole.scale.x = flag.pole.scale.z = clamp(fd / 26, 1, 7); flag.up.scale.setScalar(clamp(fd / 85, 1, 2.1));
     waveFlag(t); drift(dt, t); drawTrail();
-    R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); R.render(scene, cam); const lift = BALL_R * (ball.scale.x - 1);
+    R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); nature.detail(cam.position); R.render(scene, cam); info.tri = R.info.render.triangles; const lift = BALL_R * (ball.scale.x - 1);
     if (scopeBox) {
       const p = flag.position, d = V(golfer.position.x - p.x, 0, golfer.position.z - p.z).normalize(), mv = mark.visible;
       scope.position.set(p.x + d.x * 13, 0, p.z + d.z * 13); scope.position.y = Math.max(p.y + 2.2, hole.height(scope.position.x, scope.position.z) + 1.2); scope.lookAt(p.x, p.y + 1.35, p.z); scope.aspect = scopeBox.w / scopeBox.h; scope.updateProjectionMatrix();
       const us = flag.up.scale.x, px = flag.pole.scale.x; flag.up.scale.setScalar(1); flag.pole.scale.x = flag.pole.scale.z = 1; mark.visible = false;
-      const y = innerHeight - scopeBox.y - scopeBox.h; R.setScissorTest(true); R.setScissor(scopeBox.x, y, scopeBox.w, scopeBox.h); R.setViewport(scopeBox.x, y, scopeBox.w, scopeBox.h); R.render(scene, scope);
+      const y = innerHeight - scopeBox.y - scopeBox.h; R.setScissorTest(true); R.setScissor(scopeBox.x, y, scopeBox.w, scopeBox.h); R.setViewport(scopeBox.x, y, scopeBox.w, scopeBox.h); nature.grass.visible = false; nature.detail(scope.position); R.render(scene, scope); nature.grass.visible = true; info.scope = R.info.render.triangles;
       R.setScissorTest(false); flag.up.scale.setScalar(us); flag.pole.scale.x = flag.pole.scale.z = px; mark.visible = mv;
     }
     ball.position.y -= lift;
   }
-  const tmp = new T.Vector3();
+  const info = {}, tmp = new T.Vector3();
   function project(x, y, z) { tmp.set(x, y, z).project(cam); return { x: (tmp.x + 1) / 2 * innerWidth, y: (1 - tmp.y) / 2 * innerHeight, front: tmp.z < 1 }; }
   function setMark(p) {
     mark.visible = !!p; if (!p) return; const y = hole.height(p.x, p.z), d = cam.position.distanceTo(tmp.set(p.x, y, p.z)); mark.position.set(p.x, y + 0.05 + d * 0.002, p.z); const k = p.s || Math.max(0.5, d * 0.021); mark.scale.set(k, 1, k * (p.s ? 1 : 1.9));
@@ -233,6 +233,6 @@ const View = (() => {
   return {
     init, resize, pace, load, dress, pose, address, setBall, plantTufts: (x, z) => nature.plant(x, z), camAim, camFly, camWatch, camGreen, camOrbit, snap, free, flow, render, project, setMark, pushTrail,
     clearTrail: () => { trailPts.length = 0; }, hideGolfer: () => { golfer.visible = false; }, showBall: v => { ball.visible = v; if (!v) blob.visible = false; }, showFlag: v => { flag.up.visible = v; },
-    get cam() { return cam; }, get golferScale() { return golfer.scale.x; }, get rig() { return G; }, get three() { return { R, scene, sun, hemi, nature }; },
+    get cam() { return cam; }, get golferScale() { return golfer.scale.x; }, get rig() { return G; }, get three() { return { R, scene, sun, hemi, nature, info }; },
   };
 })();

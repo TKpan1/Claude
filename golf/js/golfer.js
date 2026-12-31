@@ -25,12 +25,12 @@ const makeGolferRig = (T, img) => {
   };
   // 帽子の縫い目
   const cc = document.createElement('canvas'); cc.width = 768; cc.height = 256; const cg = cc.getContext('2d'); cg.fillStyle = '#fff'; cg.fillRect(0, 0, 768, 256);
-  for (let i = 0; i < 6; i++) { const x = i * 128; cg.fillStyle = 'rgba(0,0,0,.34)'; cg.fillRect(x - 1, 0, 2, 128); cg.fillRect(x + 766, 0, 2, 128); cg.fillStyle = 'rgba(0,0,0,.12)'; cg.fillRect(x - 6, 0, 1, 128); cg.fillRect(x + 6, 0, 1, 128); cg.fillStyle = 'rgba(0,0,0,.5)'; cg.beginPath(); cg.arc(x + 64, 52, 2.6, 0, 7); cg.fill(); }
+  for (let i = 0; i < 6; i++) { const x = i * 128; cg.fillStyle = 'rgba(0,0,0,.34)'; cg.fillRect(x - 1, 0, 2, 128); cg.fillRect(x + 766, 0, 2, 128); cg.fillStyle = 'rgba(0,0,0,.12)'; cg.fillRect(x - 6, 0, 1, 128); cg.fillRect(x + 6, 0, 1, 128); cg.fillStyle = 'rgba(0,0,0,.2)'; cg.beginPath(); cg.arc(x + 64, 52, 2.2, 0, 7); cg.fill(); }
   cg.fillStyle = 'rgba(0,0,0,.16)'; cg.fillRect(0, 118, 768, 2); for (const y of [142, 150, 158, 166, 174, 182]) cg.fillRect(0, y, 768, 1);
   cg.fillStyle = 'rgba(20,24,20,.5)'; cg.fillRect(0, 196, 768, 60);
   m.cap.map = new T.CanvasTexture(cc); m.cap.map.colorSpace = T.SRGBColorSpace; m.cap.map.wrapS = T.RepeatWrapping;
   // 肌は光が少し回り込む
-  m.skin.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nfloat wr=clamp((dot(normal,directionalLights[0].direction)+.35)/1.35,0.,1.)-saturate(dot(normal,directionalLights[0].direction));reflectedLight.directDiffuse+=wr*directionalLights[0].color*vec3(.30,.10,.06)*diffuseColor.rgb;\n#endif'); };
+  m.skin.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nfloat wr=clamp((dot(normal,directionalLights[0].direction)+.35)/1.35,0.,1.)-saturate(dot(normal,directionalLights[0].direction));reflectedLight.directDiffuse+=wr*directionalLights[0].color*vec3(.20,.09,.055)*diffuseColor.rgb;\n#endif'); };
 
   const root = new T.Group(), rig = new T.Group(); root.rotation.order = 'YXZ'; root.add(rig);
   const bones = GOLFER.bones.map(() => { const b = new T.Bone(); rig.add(b); return b; }), inv = bones.map(() => new T.Matrix4());
