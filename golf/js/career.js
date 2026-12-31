@@ -150,7 +150,7 @@ const NODES = {
 for (const k in NODES) { const n = NODES[k]; n.id = k; n.prize = n.prize || [0, 0, 0]; n.site = n.site || 'park'; n.age = AGES[n.s]; }
 
 const SKILLS = {
-  core: { name: '芯', text: 'ちょうどよく離せる幅が広がる' },
+  core: { name: '芯', text: '芯に当たる幅が広がる' },
   power: { name: '飛距離', text: 'どのクラブも4％遠くへ飛ぶ' },
   read: { name: '読み', text: '' },
 };

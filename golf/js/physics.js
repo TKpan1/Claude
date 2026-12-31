@@ -80,7 +80,7 @@ const GROUND = { // roll: 転がりの減速 m/s², e: 反発の倍率, mu: 芝�
 };
 const CUP_R = 0.054, CUP_V = 1.63; // 実寸のカップと、真ん中で入る最大速度
 
-// 離したタイミングのずれ e（秒, 負=早い）→ フェースの向き（度）と当たり
+// 当たりのずれ e（負=左。画面では横ずれpxから換算する）→ フェースの向き（度）と当たり
 function strike(e, level, p) {
   const win = (0.034 + 0.008 * level) * (p > 1.001 ? 0.62 : 1);
   const over = Math.max(0, Math.abs(e) - win), k = Math.min(1, over / 0.15);

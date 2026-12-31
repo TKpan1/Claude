@@ -83,7 +83,7 @@ const makeNature = (T, img, uni, R) => {
     }
     g.globalAlpha = 1; g.fillStyle = P.fair; g.fillRect(-5, -5.6, 10, 11.2); g.fillStyle = P.tee; g.fillRect(-3.8, -4.2, 7.6, 8.4); if (!mask) { for (let i = 0; i < 6; i++) { g.globalAlpha = 0.06; g.fillStyle = i % 2 ? '#fbffd8' : '#0f4a1c'; g.fillRect(-3.8 + i * 1.267, -4.2, 1.267, 8.4); } g.globalAlpha = 1; }
   }
-  const sun = V(0, 1, 0);
+  const sun = V(0, 1, 0); let plan = null;
 
   const GVARS = 'uniform sampler2D tMask,gMap,gMask,tTurf,tShade;uniform vec4 bx,gb;uniform vec2 sl;uniform vec3 sunD;\n';
   function ground(h) {
@@ -101,6 +101,7 @@ const makeNature = (T, img, uni, R) => {
     const make = (w, l, sc, x0, z0, pp, mask) => { const c = canvas(Math.ceil(w * sc), Math.ceil(l * sc)); paint(c.getContext('2d'), h, sc, x0, z0, pp, mask); const t = new T.CanvasTexture(c); if (!mask) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
     const sc = Math.min(6, 4000 / b.l), sl = new T.Vector2(sun.x / sun.y, sun.z / sun.y);
     G = { map: make(b.w, b.l, sc, b.x, b.z, P), mask: make(b.w, b.l, sc / 2, b.x, b.z, MASK, true), gMap: make(gs, gs, 1024 / gs, gx, gz, P), gMask: make(gs, gs, 512 / gs, gx, gz, MASK, true), rt: new T.WebGLRenderTarget(1024, Math.min(4096, Math.ceil(1024 * b.l / b.w)), { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) };
+    plan = { c: G.map.image, x: b.x, z: b.z, w: b.w, l: b.l, gc: G.gMap.image, gx, gz, gs, deep: P.deep }; // コース図にも同じ絵を使う
     G.u = { tMask: { value: G.mask }, gMap: { value: G.gMap }, gMask: { value: G.gMask }, tTurf: { value: turf }, tShade: { value: G.rt.texture }, bx: { value: new T.Vector4(b.x, b.z, b.w, b.l) }, gb: { value: new T.Vector4(gx, gz, gs, gs) }, sl: { value: sl }, sunD: { value: sun }, floorC: { value: C(pal.deep).multiplyScalar(0.42).lerp(C('#2a2415'), 0.35) } };
     const m = new T.MeshLambertMaterial({ map: G.map });
     m.onBeforeCompile = s => {
@@ -311,5 +312,5 @@ const makeNature = (T, img, uni, R) => {
   function detail(p) { if (trees) for (const c of trees.near.cells) { const near = c.B.distanceToPoint(p) < lod; c.hi.forEach(o => { o.visible = near; }); c.lo.forEach(o => { o.visible = !near; }); } }
   let lod = 60;
   const lighter = () => { lod *= 0.6; grassN = Math.max(2200, grassN * 0.55 | 0); grass.count = Math.min(grass.count, grassN); if (trees) trees.belt.count = Math.min(trees.belt.count, beltN = Math.max(500, beltN * 0.6 | 0)); };
-  return { dome, grass, detail, load, plant, envMap, bake, lighter };
+  return { get plan() { return plan; }, dome, grass, detail, load, plant, envMap, bake, lighter };
 };

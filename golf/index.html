@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>ゴルフ</title>
-<meta name="claude:search" content="五ホールの結果で次の進路が決まる、ひとり用の3Dゴルフ人生シミュレーション。10歳の河川敷から65歳まで、空気抵抗・スピン・風・傾斜まで計算する弾道で一打ずつ回り、芯・飛距離・読みを伸ばして12の結末を集める。打つたびに初速やスピン量などの弾道データが出る。練習場でクラブごとの飛距離も確かめられる。golf life simulation, single player.">
+<meta name="claude:search" content="五ホールの結果で次の進路が決まる、ひとり用の3Dゴルフ人生シミュレーション。10歳の河川敷から65歳まで、空気抵抗・スピン・風・傾斜まで計算する弾道で一打ずつ回り、芯・飛距離・読みを伸ばして12の結末を集める。下へ引いて上へ振り抜くと打ち、打つたびに初速やスピン量などの弾道データが出る。コース図で狙いとクラブを決める。練習場でクラブごとの飛距離も確かめられる。初心者向けに、クラブの使い分けとゴルフのことばの説明がある。golf life simulation, single player.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,13 +18,18 @@
   <button id="menu" aria-label="メニュー"><i></i><i></i><i></i></button>
 </header>
 <div id="info" hidden><b id="dist"></b><div id="lie"></div></div>
-<figure id="scope" hidden><div></div><figcaption><span id="windtext">旗</span></figcaption></figure>
+<div id="side" hidden>
+  <button id="scope" aria-label="グリーンを見る"><div></div><span id="windtext">旗</span></button>
+  <button id="mapb" aria-label="コース図を開く"><canvas id="map"></canvas></button>
+  <button id="back2" hidden>カップ側から見る</button>
+</div>
 <div id="data" hidden></div>
 <div id="say" aria-live="polite"></div>
+<div id="pick" hidden></div>
 <div id="clubs" hidden>
-  <button id="prev" aria-label="長いクラブ">◀</button>
-  <div><b id="club"></b><span id="reach"></span></div>
-  <button id="next" aria-label="短いクラブ">▶</button>
+  <button id="prev" aria-label="長いクラブ"><svg viewBox="0 0 20 20"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+  <button id="now" aria-label="クラブを選ぶ"><b id="club"></b><span id="reach"></span></button>
+  <button id="next" aria-label="短いクラブ"><svg viewBox="0 0 20 20"><path d="M7.5 4l6 6-6 6"/></svg></button>
 </div>
 <p id="tip" hidden></p>
 
@@ -35,6 +40,7 @@
     <button id="cont" class="go" hidden></button>
     <button id="new" class="go">はじめる</button>
     <div class="two"><button id="range">練習場</button><button id="book">これまでの人生</button></div>
+    <button id="guide">はじめての方へ：遊び方とクラブ</button>
   </div>
 </main>
 <section id="card" hidden></section>
@@ -48,6 +54,7 @@
 <script src="js/golfer.js"></script>
 <script src="js/nature.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

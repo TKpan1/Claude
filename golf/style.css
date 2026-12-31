@@ -1,100 +1,129 @@
-/* 色はコース脇の手書きスコアボードから。白い板、深緑の枠、アンダーパーの赤 */
-:root{color-scheme:light;--paper:#fbfaf2;--ink:#14261b;--sub:#56675b;--line:#d5dbcd;--frame:#0e4b34;--red:#d6301e;--lamp:#ffc928;--pad:max(16px,env(safe-area-inset-left,0px))}
+/* 景色を主役にする。遊んでいる間の表示は中継画面のような暗い半透明、読む画面は白い紙。色は芝の深緑と旗の赤だけ */
+:root{color-scheme:light;--paper:#fcfcf9;--ink:#17221c;--sub:#5b6861;--line:#dfe4dd;--green:#1b4a35;--red:#cf3a26;--glass:rgb(12 25 19/.68);--edge:inset 0 0 0 1px rgb(255 255 255/.14);--pad:max(12px,env(safe-area-inset-left,0px));--top:max(10px,env(safe-area-inset-top,0px));--low:max(16px,env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#7fa6d6,#c9dbe6 46%,#7d9a52 54%,#5f7f3c) fixed;color:var(--ink);font:500 16px/1.6 'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-body{user-select:none;-webkit-user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#gl{touch-action:none;cursor:grab;background:#000;opacity:0;transition:opacity .6s}/* 背景の黒は、木の縁の半透明にページの色が透けるのを防ぐ */#gl:active{cursor:grabbing}
-#hud{pointer-events:none}
-b,h1,h2{font-weight:900}
-button{font:inherit;font-weight:700;color:var(--ink);background:var(--paper);border:0;border-radius:6px;min-height:48px;padding:8px 18px;cursor:pointer;touch-action:manipulation}
-button:hover{background:#fff}button:active{transform:translateY(1px)}
-button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
-.go{background:var(--red);color:#fff;font-weight:900;font-size:18px}.go:hover{background:#c02816}
-.num{font-family:'Barlow Condensed','Zen Kaku Gothic New',sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#7fa6d6,#c9dbe6 46%,#7d9a52 54%,#5f7f3c) fixed;color:var(--ink);font:500 16px/1.65 'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block}#gl,#hud{position:fixed;inset:0;width:100%;height:100%}
+#gl{touch-action:none;cursor:grab;background:#000;opacity:0;transition:opacity .6s}/* 背景の黒は、木の縁の半透明にページの色が透けるのを防ぐ */
+#gl:active{cursor:grabbing}
+#hud{pointer-events:none;background:linear-gradient(rgb(9 24 34/.3),rgb(9 24 34/.16) 110px,transparent 230px)}
+b,h1,h2,h3{font-weight:700}
+button{font:inherit;font-weight:700;color:var(--ink);background:#eceee9;border:0;border-radius:10px;min-height:48px;padding:8px 18px;cursor:pointer;touch-action:manipulation;transition:background .15s}
+button:hover{background:#e1e6dd}button:active{transform:scale(.985)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px var(--green)}
+.go{background:var(--green);color:#fff;font-size:17px}.go:hover{background:#143a29}
+.num{font-family:'Barlow Condensed','Zen Kaku Gothic New',sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
 
-/* 上のスコアボード */
-#top{position:fixed;top:10px;left:var(--pad);right:var(--pad);display:flex;gap:8px;max-width:560px;margin-inline:auto}
-#board{flex:1;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr)) minmax(0,1.15fr);background:var(--frame);border-radius:8px;padding:4px;gap:3px;box-shadow:0 2px 0 rgba(10,40,25,.35)}
-#board>*{background:var(--paper);display:grid;grid-template-rows:17px 1fr;justify-items:center;align-items:center;height:50px;border-radius:3px;font-size:13px;line-height:1;color:var(--sub);padding-top:3px;white-space:nowrap}
-#board .num{font-size:25px;color:var(--ink);line-height:1;padding-bottom:3px}
-#board .now{background:var(--lamp);color:var(--ink)}
-#board .who{background:none;color:#fff}#board .who .num{color:#fff;font-size:19px}
-.under{color:var(--red)!important}
-.bird{border:2px solid var(--red);border-radius:50%;width:27px;height:27px;display:grid;place-items:center;font-size:20px!important;padding:0!important;color:var(--red)!important}
-.bog{border:2px solid var(--ink);width:26px;height:26px;display:grid;place-items:center;font-size:20px!important;padding:0!important}
-#menu{width:48px;min-height:58px;padding:0;display:grid;place-content:center;gap:5px;background:var(--frame);box-shadow:0 2px 0 rgba(10,40,25,.35)}
-#menu i{display:block;width:20px;height:2.5px;background:#fff;border-radius:2px}
+/* ---- 遊んでいる間の表示 ---- */
+#board,#menu,#scope,#mapb,#back2,#clubs,#pick,#data{background:var(--glass);box-shadow:var(--edge);color:#fff}
+#top{position:fixed;top:var(--top);left:var(--pad);right:var(--pad);display:flex;gap:6px;max-width:560px;margin-inline:auto}
+#board{flex:1;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr)) minmax(0,1.1fr);align-items:stretch;border-radius:10px;padding:3px;height:52px}
+#board>*{display:grid;grid-template-rows:16px 1fr;justify-items:center;align-items:center;border-radius:7px;font-size:13px;font-weight:500;line-height:1;color:rgb(255 255 255/.72);padding:4px 0 2px;white-space:nowrap}
+#board .num{font-size:22px;color:#fff;line-height:1}
+#board .who .num{font-size:19px}
+#board .now{background:var(--paper);color:var(--sub)}#board .now .num{color:var(--ink)}
+.under{color:var(--red)!important}#board .under{color:#ff9c8b!important}
+.bird,.bog{display:grid;place-items:center;width:23px;height:23px;font-size:18px!important;border:1.5px solid}.bird{border-radius:50%;color:#ff9c8b!important}.bog{color:#fff}
+#menu{width:52px;min-height:52px;padding:0;display:grid;place-content:center;gap:5px}
+#menu i{display:block;width:19px;height:1.5px;background:#fff}
 
-#info{position:fixed;top:78px;left:calc(var(--pad) + 2px);color:#fff;text-shadow:0 1px 5px rgba(8,40,30,.65);line-height:1.15;pointer-events:none}
-#info b{display:block;font:700 44px/1 'Barlow Condensed',sans-serif}#info b small{font-size:22px;margin-left:2px}
-#lie{display:grid;font-weight:700;font-size:15px;line-height:1.4}
-#scope{position:fixed;top:80px;right:var(--pad);margin:0;pointer-events:none}
-#scope div{width:112px;height:112px;border:4px solid var(--paper);border-radius:4px;box-shadow:0 2px 0 rgba(10,40,25,.35),inset 0 0 0 1px rgba(20,40,30,.25)}
-#scope figcaption{display:flex;justify-content:center;align-items:center;background:var(--paper);font-size:14px;font-weight:700;height:26px;margin-top:-2px;border-radius:0 0 4px 4px}
-#scope svg{width:18px;height:18px;margin-right:5px}
-#clubs{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:var(--frame);border-radius:8px;padding:4px;gap:3px;box-shadow:0 2px 0 rgba(10,40,25,.35)}
-#clubs button{width:50px;padding:0;border-radius:4px;font-size:15px}#clubs button:disabled{opacity:.35;cursor:default}
-#clubs div{background:var(--paper);border-radius:3px;width:164px;text-align:center;line-height:1.15;padding:5px 4px}
-#clubs b{display:block;font-size:16px;white-space:nowrap}#clubs span{font-size:14px;color:var(--sub);font-weight:700}
-#tip{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(340px,calc(100% - 32px));margin:0;text-align:center;font-weight:700;color:#fff;text-shadow:0 1px 5px rgba(8,40,30,.8),0 0 2px rgba(8,40,30,.6);pointer-events:none;font-size:16px;line-height:1.5;text-wrap:balance}
-#say{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;color:#fff;font:800 clamp(34px,10vw,58px)/1.15 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif;text-shadow:0 3px 0 rgba(12,62,42,.85),0 0 14px rgba(12,62,42,.35);opacity:0}
-#say.on{animation:say 1.7s ease-out both}#say small{display:block;font:700 17px/1.5 'Zen Kaku Gothic New',sans-serif;text-shadow:0 1px 5px rgba(8,40,30,.85);margin-top:4px}
-#say.gold{color:var(--lamp)}
-@keyframes say{0%{opacity:0;transform:scale(.86)}10%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
+#info{position:fixed;top:calc(var(--top) + 62px);left:calc(var(--pad) + 4px);color:#fff;text-shadow:0 1px 8px rgb(6 22 30/.75),0 0 2px rgb(6 22 30/.5);line-height:1.15;pointer-events:none}
+#info b{display:block;font:600 52px/1 'Barlow Condensed',sans-serif;letter-spacing:-.01em}#info b small{font-size:23px;font-weight:500;margin-left:3px;letter-spacing:0}
+#lie{display:grid;font-size:14px;line-height:1.5;margin-top:3px}#lie span:first-child{font-weight:700;font-size:15px}
+
+#side{position:fixed;top:calc(var(--top) + 60px);right:var(--pad);display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+#side button{pointer-events:auto;padding:0;display:block;border-radius:10px;overflow:hidden}
+#scope{width:104px;background:none!important}
+#scope div{width:104px;height:98px;border:3px solid var(--glass);border-bottom:0;background:none}
+#scope span{display:flex;justify-content:center;align-items:center;gap:6px;height:27px;font-size:14px;font-weight:700;background:var(--glass);color:#fff}
+#scope svg{width:16px;height:16px;fill:#fff}
+#mapb{width:104px;min-height:0;padding:3px!important}#map{width:98px;height:148px;border-radius:7px}
+#mapb.putt{pointer-events:none}#mapb.putt #map{height:110px}
+#side #back2{padding:0 12px;min-height:44px;font-size:14px}
+
+#clubs{position:fixed;bottom:var(--low);left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;width:min(300px,calc(100% - 32px));height:58px}
+#clubs button{background:none;color:#fff;border-radius:12px;padding:0}#clubs button:hover{background:rgb(255 255 255/.1)}
+#prev,#next{width:54px;display:grid;place-items:center}#clubs svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#clubs button:disabled{opacity:.28;cursor:default}
+#now{flex:1;line-height:1.2;border-radius:0!important;border-inline:1px solid rgb(255 255 255/.14)!important}#clubs b{display:block;font-size:16px;white-space:nowrap}#clubs span{font-size:14px;font-weight:500;color:rgb(255 255 255/.76)}
+#pick{position:fixed;bottom:calc(var(--low) + 66px);left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));max-height:calc(100% - 180px);overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:5px;border-radius:12px;background:rgb(12 25 19/.86)}
+#pick button{background:none;color:#fff;min-height:54px;padding:4px;line-height:1.2;font-size:14px;border-radius:8px}#pick button:hover{background:rgb(255 255 255/.1)}#pick .on,#pick .on:hover{background:var(--paper);color:var(--ink)}#pick span{display:block;font-size:19px}
+#tip{position:fixed;left:50%;bottom:calc(var(--low) + 74px);transform:translateX(-50%);width:min(350px,calc(100% - 32px));margin:0;text-align:center;font-weight:700;color:#fff;text-shadow:0 1px 8px rgb(6 22 14/.9),0 0 3px rgb(6 22 14/.8);pointer-events:none;font-size:15px;line-height:1.6;text-wrap:balance}
+#clubs{transition:opacity .15s}.pull #clubs{opacity:0;pointer-events:none}.pull #tip{top:calc(var(--top) + 196px);bottom:auto;left:calc(var(--pad) + 4px);transform:none;width:calc(100% - 156px);text-align:left}
+#say{position:fixed;left:0;right:0;top:31%;text-align:center;pointer-events:none;color:#fff;font:700 clamp(32px,9vw,52px)/1.2 'Zen Kaku Gothic New','Hiragino Sans',sans-serif;letter-spacing:.04em;text-shadow:0 2px 18px rgb(6 22 30/.75),0 0 3px rgb(6 22 30/.45);opacity:0}
+#say.on{animation:say 1.7s ease-out both}#say small{display:block;font-size:16px;line-height:1.5;font-weight:700;letter-spacing:0;margin-top:4px}
+#say.gold{color:#ffeeb8}
+@keyframes say{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 
 /* 弾道データ */
-#data{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:4px;background:var(--frame);border-radius:8px;pointer-events:none;box-shadow:0 2px 0 rgba(10,40,25,.35)}
-#data div{background:var(--paper);border-radius:3px;text-align:center;line-height:1.1;padding:6px 1px 5px;white-space:nowrap}
-#data span{display:block;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:-.03em}#data b{font-size:24px}#data small{display:block;font-size:13px;color:var(--sub);line-height:1}
-details{margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}summary{font-weight:700;padding:11px 0;cursor:pointer}
-.scroll{overflow-x:auto;padding-bottom:10px}table{border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:right;padding:5px 10px 5px 0;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--sub);vertical-align:bottom}th small{display:block;font-weight:500;font-size:13px}td.num{font-size:18px}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}tr:last-child td{border-bottom:0}
+#data{position:fixed;left:50%;bottom:var(--low);transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 2px 7px;border-radius:12px;pointer-events:none}
+#data div{text-align:center;line-height:1.1;white-space:nowrap}#data div+div{border-left:1px solid rgb(255 255 255/.14)}
+#data span{display:block;font-size:13px;color:rgb(255 255 255/.74);letter-spacing:-.03em}#data b{font-size:25px;line-height:1.2}#data small{display:block;font-size:13px;color:rgb(255 255 255/.6);line-height:1}
 
-.lag{display:grid;gap:4px;margin-top:14px;font-weight:700}.lag b{font-size:22px}.lag small{font-size:14px;color:var(--sub);font-weight:500}.lag input{width:100%;height:32px;margin:0;accent-color:var(--frame)}
-
-/* タイトル */
-#title{position:fixed;inset:0;pointer-events:none}#title button{pointer-events:auto}
-#title h1{position:absolute;top:clamp(20px,5vh,48px);right:clamp(18px,6vw,96px);margin:0;writing-mode:vertical-rl;font:800 clamp(76px,min(17vh,27vw),168px)/1 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif;letter-spacing:.02em;color:#fff;text-shadow:0 4px 0 rgba(14,75,52,.75);white-space:nowrap}
-.start{position:absolute;left:var(--pad);bottom:clamp(18px,5vh,56px);width:min(330px,calc(100% - 32px));display:grid;gap:9px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:9px}.two button{padding-inline:8px}
-.start p{margin:0 0 6px;color:#fff;font-weight:700;font-size:17px;line-height:1.6;text-shadow:0 1px 6px rgba(8,40,30,.85),0 0 2px rgba(8,40,30,.6)}
+/* ---- タイトル ---- */
+#title{position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgb(10 30 52/.16),transparent 44%,transparent 52%,rgb(8 22 12/.62))}#title button{pointer-events:auto}
+#title h1{position:absolute;top:clamp(20px,5vh,48px);right:clamp(18px,6vw,96px);margin:0;writing-mode:vertical-rl;font:800 clamp(64px,min(14vh,23vw),148px)/1 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif;letter-spacing:.04em;color:#fff;text-shadow:0 2px 26px rgb(8 28 48/.6),0 0 3px rgb(8 28 48/.35);white-space:nowrap}
+.start{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:max(clamp(18px,4.5vh,56px),env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 36px));display:grid;gap:8px}
+.start button{background:rgb(12 25 19/.6);box-shadow:inset 0 0 0 1px rgb(255 255 255/.26);color:#fff}.start button:hover{background:rgb(12 25 19/.78)}
+.start .go{background:var(--paper);color:var(--ink);box-shadow:none;min-height:54px}.start .go:hover{background:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}.two button{padding-inline:8px}
+.start p{margin:0 0 8px;color:#fff;font-weight:700;font-size:16px;line-height:1.75;text-shadow:0 1px 10px rgb(6 22 14/.85),0 0 2px rgb(6 22 14/.6)}
 @media(min-width:760px){.start{left:clamp(32px,6vw,96px)}}
 
-/* 白い板のカード */
-#card{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:calc(100% - 84px);overflow-y:auto;overscroll-behavior:contain;background:rgb(251 250 242/.985);border-top:6px solid var(--frame);padding:20px clamp(18px,5vw,30px) max(22px,env(safe-area-inset-bottom,0px));user-select:text;-webkit-user-select:text}
-#card.full{max-height:100%}
-@media(min-width:760px){#card{bottom:24px;border:6px solid var(--frame);border-radius:10px;max-height:calc(100% - 108px)}#card.full{max-height:calc(100% - 48px)}}
+/* ---- 読む画面 ---- */
+#card{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:calc(100% - 84px);overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -10px 50px rgb(6 22 14/.35);padding:24px clamp(20px,5.5vw,32px) max(22px,env(safe-area-inset-bottom,0px));user-select:text;-webkit-user-select:text}
+#card.full{max-height:calc(100% - 28px)}
+@media(min-width:760px){#card{bottom:24px;border-radius:18px;max-height:calc(100% - 108px)}#card.full{max-height:calc(100% - 48px)}}
 @media(min-width:900px){#card{left:clamp(24px,6vw,96px);transform:none;width:460px}#card.full{width:540px}}
-#card h2{font-size:23px;line-height:1.35;margin:0;text-wrap:balance}
+#card h2{font-size:22px;line-height:1.4;margin:0;text-wrap:balance}
 #card p{margin:8px 0 0;max-width:34em}
-#card .age{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
-#card .age .num{font-size:66px;line-height:.8;color:var(--frame)}#card .age .num small{font-size:26px;font-family:inherit;margin-left:2px}
-#card .age span:last-child{font-weight:700;color:var(--sub);line-height:1.3}
-.fork{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink)}
-.fork li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}
-.fork .num{font-size:21px;line-height:1.1;white-space:nowrap}.fork .num small{font:700 13px 'Zen Kaku Gothic New',sans-serif;margin-left:3px}
-.fork .hit{background:linear-gradient(var(--lamp),var(--lamp)) left/100% 100%;box-shadow:-10px 0 0 var(--lamp),10px 0 0 var(--lamp)}
-.row{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.row button{flex:1 1 150px}.row .go{flex-basis:100%}
-#card button:not(.go){background:#e6ecdf}#card button:not(.go):hover{background:#d9e3d0}
-.lamps{display:flex;gap:9px;margin:4px 0 10px}
-.lamp{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;border:3px solid #aab5a5;color:var(--sub);line-height:1}
-.lamp.lit{background:var(--lamp);border-color:#e0a300;color:var(--ink)}
-.lamps .sum{margin-left:auto;font-size:46px;line-height:46px}
+#card .age{display:flex;align-items:flex-end;gap:14px;margin-bottom:10px}
+#card .age .num{font-size:60px;font-weight:500;line-height:.8}#card .age .num small{font-size:22px;font-family:inherit;margin-left:3px}
+#card .age span:last-child{font-size:15px;color:var(--sub);line-height:1.4}
+.fork{list-style:none;margin:18px 0 0;padding:0}
+.fork li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-weight:700}.fork li:last-child{border-bottom:1px solid var(--line)}
+.fork .num{font-size:21px;line-height:1.1;white-space:nowrap}.fork .num small{font:500 13px 'Zen Kaku Gothic New',sans-serif;margin-left:3px;color:var(--sub)}
+.fork .hit{background:var(--green);color:#fff;border-color:var(--green)!important;box-shadow:-12px 0 0 var(--green),12px 0 0 var(--green)}.fork .hit small{color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.row button{flex:1 1 130px}.row .go{flex-basis:100%;min-height:52px}
+.lamps{display:flex;gap:8px;margin:6px 0 12px;align-items:center}
+.lamp{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;border:1.5px solid #b9c2ba;color:var(--sub);line-height:1}
+.lamp.lit{background:var(--green);border-color:var(--green);color:#fff}
+.lamps .sum{margin-left:auto;font-size:44px;line-height:1}
 .grow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-#card .grow button{padding:11px 9px 12px;text-align:left;line-height:1.4;font-size:14px;font-weight:500;display:grid;align-content:start;gap:3px}
-.grow b{font-size:19px}.pips{display:flex;gap:4px;height:9px}.pips i{width:9px;height:9px;border-radius:50%;border:2px solid var(--frame)}.pips i.f{background:var(--frame)}
-h3{font-size:16px;margin:20px 0 0;font-weight:900}
-.life{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink)}
-.life li{display:grid;grid-template-columns:46px minmax(0,1fr) auto 38px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}
-.life .num{font-size:21px;line-height:1}.life .num:last-child{text-align:right}
-.dots{display:flex;gap:3px}.dots i{width:11px;height:11px;border-radius:50%;border:2px solid #aab5a5}.dots i.lit{background:var(--lamp);border-color:#e0a300}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:16px 0 0}.facts div{line-height:1.2}
-.facts dt{font-size:14px;color:var(--sub);font-weight:700}.facts dd{margin:2px 0 0;font-size:26px;white-space:nowrap}
-.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:10px 0 0;padding:0;list-style:none}
-.ends li{background:#e9eee2;padding:8px 10px;border-radius:4px;font-weight:700;font-size:14px;line-height:1.35;min-height:40px;display:flex;align-items:center;color:#7a8879}.ends li.got{background:var(--lamp);color:var(--ink)}
-.big{font:800 clamp(30px,8vw,42px)/1.2 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif!important;margin:2px 0 0!important}
-.sub{color:var(--sub);font-weight:700;font-size:15px}
+.grow button{padding:11px 10px 12px;text-align:left;line-height:1.45;font-size:14px;font-weight:500;display:grid;align-content:start;gap:4px}
+.grow b{font-size:18px}.pips{display:flex;gap:3px;height:9px;align-items:center}.pips i{flex:1;max-width:14px;height:4px;border-radius:2px;background:#c3ccc2}.pips i.f{background:var(--green)}
+h3{font-size:16px;margin:22px 0 0}
+.life{list-style:none;margin:18px 0 0;padding:0}
+.life li{display:grid;grid-template-columns:46px minmax(0,1fr) auto 38px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.35}.life li:last-child{border-bottom:1px solid var(--line)}
+.life .num{font-size:20px;line-height:1}.life .num:last-child{text-align:right}
+.dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #b1bbb2}.dots i.lit{background:var(--green);border-color:var(--green)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:18px 0 0}.facts div{line-height:1.2}
+.facts dt{font-size:14px;color:var(--sub)}.facts dd{margin:3px 0 0;font-size:26px;white-space:nowrap}
+.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.ends li{background:#eff2ed;padding:8px 12px;border-radius:8px;font-size:14px;line-height:1.4;min-height:42px;display:flex;align-items:center;color:#68756c}.ends li.got{background:var(--green);color:#fff;font-weight:700}
+.big{font:800 clamp(28px,7.5vw,40px)/1.25 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif!important;margin:2px 0 0!important}
+.sub{color:var(--sub);font-size:15px}
+details{margin-top:14px;border-block:1px solid var(--line)}summary{font-weight:700;padding:11px 0;cursor:pointer}
+.scroll{overflow-x:auto;padding-bottom:10px}table{border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:right;padding:5px 12px 5px 0;border-bottom:1px solid var(--line)}th{font-size:13px;font-weight:500;color:var(--sub);vertical-align:bottom}th small{display:block;font-size:13px}td.num{font-size:18px}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}tr:last-child td{border-bottom:0}
+
+/* はじめての人向けの説明 */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:#eceee9;position:sticky;top:0;z-index:1;margin-bottom:18px;box-shadow:0 0 0 8px var(--paper)}.tabs button{padding:0;min-height:44px;border-radius:9px;font-size:15px;background:none}.tabs [aria-selected=true]{background:var(--green);color:#fff}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.moves figure{margin:0;background:#f1f3ee;border-radius:12px;padding:12px 4px 10px;text-align:center;font-size:14px;font-weight:700;line-height:1.4}.moves svg{display:block;width:100%;height:112px;margin-bottom:6px}
+.steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:n}.steps li{counter-increment:n;padding:10px 0 10px 38px;position:relative;border-top:1px solid var(--line);line-height:1.6}.steps li:before{content:counter(n);position:absolute;left:4px;top:8px;font:600 24px/1.2 'Barlow Condensed',sans-serif;color:var(--green)}.steps b{display:block}
+.note{background:#f1f3ee;border-radius:12px;padding:12px 14px;font-size:15px}
+.arcs{display:block;width:100%;height:auto}.arcs text{font:500 13px 'Zen Kaku Gothic New',sans-serif;fill:var(--sub)}.arcs .n{font:600 19px 'Barlow Condensed',sans-serif;fill:var(--ink)}
+.kinds{list-style:none;margin:14px 0 0;padding:0}.kinds li{border-top:1px solid var(--line);padding:13px 0}.kinds h3{margin:0;font-size:17px}.kinds p{margin:3px 0 0!important;line-height:1.65}.kinds div{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.kinds span{background:#f1f3ee;border-radius:8px;padding:4px 10px;font-size:14px;line-height:1.6;white-space:nowrap}.kinds .num{font-size:19px;margin-left:7px;line-height:1}
+.terms{margin:0}.terms dt{font-weight:700;border-top:1px solid var(--line);padding-top:10px}.terms dt:first-child{border:0;padding-top:0}.terms dd{margin:1px 0 10px;line-height:1.65}
+@media(min-width:560px){.terms{display:grid;grid-template-columns:112px minmax(0,1fr)}.terms dd{border-top:1px solid var(--line);padding:10px 0;margin:0}.terms dt{padding:10px 0}.terms dd:nth-of-type(1){border:0;padding-top:0}}
+#pick .hint{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;font-size:14px;line-height:1.5;border-bottom:1px solid rgb(255 255 255/.14)}#pick .hint span{flex:1;font-size:14px}#pick .hint button{min-height:44px;padding:0 14px;background:rgb(255 255 255/.14)}
+
+/* 判定の選択とコース図 */
+.pickone{border:0;margin:20px 0 0;padding:0}.pickone legend{font-weight:700;padding:0;margin-bottom:7px}.pickone>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:10px;background:#eceee9}
+.pickone label{display:grid;place-items:center;min-height:44px;border-radius:8px;cursor:pointer;font-size:15px}.pickone input{position:absolute;opacity:0;width:1px;height:1px}.pickone label:has(:checked){background:var(--green);color:#fff;font-weight:700}.pickone label:has(:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+.pickone p{font-size:14px;color:var(--sub);margin:7px 0 0!important;line-height:1.5}
+#plan{width:100%;border-radius:10px;touch-action:none;cursor:crosshair;margin-top:12px}
+.plan{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 22px;margin:12px 0 0}.plan dt{font-size:13px;color:var(--sub);line-height:1.2}.plan dd{margin:0;font-size:27px;line-height:1.15;white-space:nowrap}.plan dd.t{font-size:17px;line-height:31px;font-weight:700}
 #fail{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--paper);font-weight:700}
-@media(max-height:620px){#scope div{width:84px;height:84px}#info b{font-size:34px}#title h1{font-size:min(13vh,64px)}.start p{font-size:15px}}
-@media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:step-end}}
+@media(max-height:620px){#side{flex-direction:row-reverse}#scope,#scope div{width:88px}#scope div{height:74px}#map,#mapb.putt #map{height:95px;width:74px}#mapb{width:80px}#info b{font-size:38px}#title h1{font-size:min(13vh,60px)}.start p{font-size:15px;line-height:1.5}.start button{min-height:44px;padding-block:4px}#say{top:22%}#pick{grid-template-columns:repeat(5,minmax(0,1fr));width:min(620px,calc(100% - 24px))}}
+@media(max-height:420px){.start p{display:none}}
+@media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:step-end}#gl,button{transition:none}}

@@ -7,7 +7,7 @@ vm.runInContext(src + '\n;globalThis.API={makeHole,Shot,CLUBS,pickClub,autoAim,p
 const A = ctx.API;
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 
-// sigma: 離すタイミングの癖, read: 風と傾斜をどれだけ読めるか(0-1), pw: 力加減の誤差
+// sigma: 振り抜く線のばらつき（画面では265倍したpx）, read: 風と傾斜をどれだけ読めるか(0-1), pw: 力加減の誤差
 function playHole(h, bot, skills, stage, log) {
   const mult = A.powerMult(stage, skills.power);
   let pos = { x: 0, z: 0 }, n = 0;

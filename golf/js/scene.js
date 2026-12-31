@@ -128,7 +128,7 @@ const View = (() => {
     sun.color.set(pal.sun); sun.intensity = pal.sunI; sun.dir = d; hemi.color.set(pal.hor).lerp(C(pal.top), 0.35).lerp(C('#fff'), 0.25); hemi.groundColor.set(pal.rough).multiplyScalar(0.7); hemi.intensity = pal.amb;
     scene.fog = new T.Fog(C(pal.hor).lerp(C(pal.top), 0.16), 0.86, 1500);
     course = nature.load(h, sn, pal, d);
-    for (const s of [-1, 1]) { const x = s * 2.5, o = mesh(new T.SphereGeometry(0.06, 20, 14), new T.MeshStandardMaterial({ color: season === 5 ? '#f4f4f0' : '#c8321f', roughness: 0.4 }), x, h.height(x, -1.6) + 0.07, -1.6), k = mesh(new T.CylinderGeometry(0.008, 0.008, 0.08, 8), o.material, 0, -0.05, 0); o.castShadow = true; o.add(k); course.add(o); }
+    for (const s of [-1, 1]) { const x = s * 3.3, o = mesh(new T.SphereGeometry(0.06, 20, 14), new T.MeshStandardMaterial({ color: season === 5 ? '#f4f4f0' : '#c8321f', roughness: 0.4 }), x, h.height(x, -0.6) + 0.07, -0.6), k = mesh(new T.CylinderGeometry(0.008, 0.008, 0.08, 8), o.material, 0, -0.05, 0); o.castShadow = true; o.add(k); course.add(o); }
     scene.add(course); relight(false);
     flag.position.set(h.pin.x, h.height(h.pin.x, h.pin.z), h.pin.z);
     uni.uWind.value.set(h.wind.x, h.wind.z);
@@ -159,6 +159,10 @@ const View = (() => {
   function camWatch(b) { want.a.set(b.x, b.y, b.z); want.k = 8; }
   function camGreen(low) {
     const p = hole.pin, d = Math.atan2(-p.x, -p.z || 1); want.p.set(p.x + 6.5, hole.height(p.x, p.z) + 2.7, p.z + 8.5); want.a.set(p.x, hole.height(p.x, p.z) + 0.9 - (low && cam.aspect < 1 ? 2.1 : 0), p.z); want.k = 2.6; clear(want.p, 1.2);
+  }
+  function camBack(b) { // カップの向こう側から、ボールまでの線を見る
+    const p = hole.pin, dx = p.x - b.x, dz = p.z - b.z, L = Math.hypot(dx, dz) || 1, D = 2.6 + L * 0.25;
+    want.p.set(p.x + dx / L * D, hole.height(p.x, p.z) + 0.9 + L * 0.05, p.z + dz / L * D); want.a.set(b.x + dx * 0.35, hole.height(b.x, b.z) + 0.1, b.z + dz * 0.35); want.k = 4; clear(want.p, 0.5);
   }
   function camOrbit(t, x, z, aim, low) {
     const a = aim + 2.42 + (still ? 0 : Math.sin(t * 0.16) * 0.3), y = hole.height(x, z), tall = cam.aspect < 1, D = tall ? 5.4 : 5;
@@ -231,7 +235,7 @@ const View = (() => {
     mark.visible = !!p; if (!p) return; const y = hole.height(p.x, p.z), d = cam.position.distanceTo(tmp.set(p.x, y, p.z)); mark.position.set(p.x, y + 0.05 + d * 0.002, p.z); const k = p.s || Math.max(0.5, d * 0.021); mark.scale.set(k, 1, k * (p.s ? 1 : 1.9));
   }
   return {
-    init, resize, pace, load, dress, pose, address, setBall, plantTufts: (x, z) => nature.plant(x, z), camAim, camFly, camWatch, camGreen, camOrbit, snap, free, flow, render, project, setMark, pushTrail,
+    init, resize, pace, load, dress, pose, address, setBall, plantTufts: (x, z) => nature.plant(x, z), camAim, camFly, camWatch, camGreen, camBack, camOrbit, snap, free, flow, render, project, setMark, pushTrail, plan: () => nature.plan,
     clearTrail: () => { trailPts.length = 0; }, hideGolfer: () => { golfer.visible = false; }, showBall: v => { ball.visible = v; if (!v) blob.visible = false; }, showFlag: v => { flag.up.visible = v; },
     get cam() { return cam; }, get golferScale() { return golfer.scale.x; }, get rig() { return G; }, get three() { return { R, scene, sun, hemi, nature, info }; },
   };
