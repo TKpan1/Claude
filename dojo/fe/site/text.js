@@ -1,6 +1,9 @@
-// 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）
+// 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、~下付き~、【空欄】、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）、画像、::: で囲んだ資料
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]{1,4})~/g, '<sub>$1</sub>').replace(/【([　a-z]\d?)】/g, (_, n) => `<span class="blank">${n === '　' ? '空欄' : n}</span>`).replace(/⏎/g, '<br>');
+// 画像は3倍の細かさ（216dpi）で切り抜いてあるので、半分の大きさで表示する
+const IMG = /^!\[(.*)\]\((\S+) (\d+)x(\d+)\)$/;
+const picture = m => `<span class="fig"><img src="fig/${m[2]}.png" alt="${esc(m[1])}" width="${Math.round(m[3] / 2)}" height="${Math.round(m[4] / 2)}" style="--w:${Math.round(m[3] / 2)}px"></span>`;
 
 function figure(kind, arg) {
   if (kind === 'flow') return `<div class="flow">${arg.split('→').map(x => `<span>${inline(x.trim())}</span>`).join('<i aria-label="次に">→</i>')}</div>`;
@@ -48,19 +51,25 @@ function rich(text, runs) {
       out.push(`<div class="scroll"><table>${head ? `<thead><tr>${cells(rows[0]).map(c => `<th>${c}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(head ? 2 : 0).map(r => `<tr>${cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
       continue;
     }
-    const list = l.match(/^(- |\d+\. )/);
+    if (l === ':::') {
+      const box = []; while (++i < L.length && L[i] !== ':::') box.push(L[i]);
+      i++; out.push(`<div class="box">${rich(box.join('\n'))}</div>`); continue;
+    }
+    const pic = l.match(IMG);
+    if (pic) { out.push(picture(pic)); i++; continue; }
+    const list = l.match(/^(- |・|\d+\. )/);
     if (list) {
-      const re = list[1] === '- ' ? /^- / : /^\d+\. /, items = [];
+      const re = list[1] === '- ' ? /^- / : list[1] === '・' ? /^・/ : /^\d+\. /, items = [], from = parseInt(l) || 1;
       while (i < L.length && re.test(L[i])) items.push(`<li>${inline(L[i++].replace(re, ''))}</li>`);
-      out.push(re.source.startsWith('^-') ? `<ul>${items.join('')}</ul>` : `<ol>${items.join('')}</ol>`); continue;
+      out.push(list[1] === '- ' || list[1] === '・' ? `<ul>${items.join('')}</ul>` : `<ol start="${from}">${items.join('')}</ol>`); continue;
     }
     const f = l.match(/^>(\w+) (.+)$/);
-    if (f) out.push(figure(f[1], f[2])); else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    if (f) out.push(figure(f[1], f[2])); else if (l.trim()) out.push(`<p${/^[図表]\d*　/.test(l) ? ' class="cap"' : ''}>${inline(l)}</p>`);
     i++;
   }
   return out.join('');
 }
-// 行番号付きのコード。【 a 】は空欄として目立たせる
+// 行番号付きのコード。空欄を目立たせる
 function codeHtml(src, at) {
-  return `<div class="code"><ol>${src.split('\n').map((l, i) => `<li${i === at ? ' class="now"' : ''}>${esc(l).replace('【 a 】', '<mark>　空欄　</mark>') || ' '}</li>`).join('')}</ol></div>`;
+  return `<div class="code"><ol>${src.split('\n').map((l, i) => `<li${i === at ? ' class="now"' : ''}>${esc(l).replace(/【( ?)([　a-z])\1】/g, (_, sp, n) => `<mark>　${n === '　' || sp ? '空欄' : n}　</mark>`) || ' '}</li>`).join('')}</ol></div>`;
 }

@@ -8,11 +8,11 @@ function mountRunner(el, { src, call }, opt = {}) {
   const changed = (f, i, k) => { const p = steps[at - 1]?.fr[i]; return at > 0 && (!p || p.name !== f.name || JSON.stringify(p.vars[k]) !== JSON.stringify(f.vars[k])); };
   function varHtml(f, i, k, cur) {
     const v = f.vars[k], hot = changed(f, i, k);
-    if (!Array.isArray(v)) return `<div class="var"><span>${esc(k)}</span><b class="${hot ? 'new' : ''}">${esc(Pseudo.show(v))}</b></div>`;
+    if (!Array.isArray(v)) return `<div class="var"><span>${esc(k)}</span><b class="${hot ? 'new' : ''}">${esc(Pseudo.show(v, res.bits))}</b></div>`;
     const before = steps[at - 1]?.fr[i]?.vars[k];
     return `<div class="var"><span>${esc(k)}</span><div class="arr">${v.map((x, n) => {
       const who = Object.keys(cur.vars).filter(a => cur.vars[a] === n + 1 && pointers.has(a));
-      return `<div class="${hot && JSON.stringify(before?.[n]) !== JSON.stringify(x) ? 'new' : ''}"><small>${n + 1}</small><b>${esc(Pseudo.show(x))}</b><small class="p">${who.map(esc).join(' ') || '&nbsp;'}</small></div>`;
+      return `<div class="${hot && JSON.stringify(before?.[n]) !== JSON.stringify(x) ? 'new' : ''}"><small>${n + 1}</small><b>${esc(Pseudo.show(x, res.bits))}</b><small class="p">${who.map(esc).join(' ') || '&nbsp;'}</small></div>`;
     }).join('') || '<b>{ }</b>'}</div></div>`;
   }
   function draw() {
@@ -21,7 +21,7 @@ function mountRunner(el, { src, call }, opt = {}) {
       return;
     }
     const s = steps[at], last = at >= steps.length - 1, cur = s?.fr.at(-1);
-    const end = res.error ? `<p class="bad">${esc(res.error)}</p>` : last && steps.length ? `<p class="note">終わり${res.value !== undefined ? `：返された値は ${esc(Pseudo.show(res.value))}` : ''}</p>` : '';
+    const end = res.error ? `<p class="bad">${esc(res.error)}</p>` : last && steps.length ? `<p class="note">終わり${res.value !== undefined ? `：返された値は ${esc(Pseudo.show(res.value, res.bits))}` : ''}</p>` : '';
     el.innerHTML = `<div class="stage">${codeHtml(src, last && res.error && res.line != null ? res.line : s?.l)}<div class="state" aria-live="polite">
       <p class="note">${esc(s?.note || '')}</p>
       ${s ? s.fr.map((f, i) => `<div class="frame${f === cur ? ' cur' : ''}">${f.name ? `<h4>${esc(f.name)}</h4>` : s.fr.length > 1 ? '<h4>大域変数</h4>' : ''}${Object.keys(f.vars).map(k => varHtml(f, i, k, cur)).join('') || '<span class="muted">変数はまだありません</span>'}</div>`).reverse().join('') : ''}

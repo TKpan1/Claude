@@ -2,9 +2,32 @@
 // 基本情報技術者試験の擬似言語（IPA「試験で使用する情報技術に関する用語・プログラム言語など」別紙2）を動かす。
 // run(src, call) は、文を1つ実行するたびの変数の様子を steps に記録して返す。ブラウザと Node の両方で使う。
 {
-const TYPES = '(?:整数型|実数型|文字型|文字列型|論理型|8ビット型)(?:の二次元配列|の配列)*';
+const TYPES = '(?:整数型|実数型|文字型|文字列型|論理型|8ビット型)(?:配列の配列)?(?:の二次元配列|の配列)*';
 const HALF = { '＋': '+', '－': '-', '−': '-', '×': '*', '÷': '/', '＝': '=', '≠': '!=', '≦': '<=', '≧': '>=', '＜': '<', '＞': '>', '（': '(', '）': ')', '，': ',', '：': ':', '｛': '{', '｝': '}', '［': '[', '］': ']' };
 const LIMIT = 4000;
+let bits = false; // 8ビット型を使うプログラムでは、8けたの数を2進数として読み書きする
+
+// 試験の問題に出てくる日本語の言い回しを、式の形に直す。# で始まる名前は、下の WORDS の処理を呼ぶ
+const OP = '(?:[A-Za-z_]\\w*(?:\\[[^\\]]*\\])*|\\d+|\\([^()]*\\))';
+const CMP = { と等しい: '=', と等しくない: '!=', 以下: '<=', 以上: '>=', より大きい: '>', より小さい: '<', 未満: '<' };
+function natural(s) {
+  if (!/[ぁ-ん一-龠∞]/.test(s)) return s;
+  s = s.replace(/－∞/g, '(－#inf())')
+    .replace(/\{\s*(\w+)行\s*(\w+)列の\s*(.+?)\s*\}/g, '#grid($1, $2, $3)').replace(/\{\s*(.+?)\s*個の\s*(.+?)\s*\}/g, '#fill($1, $2)')
+    .replace(/(\w+)に含まれる文字列を\s*重複なく辞書順に格納した配列/g, '#uniq($1)').replace(/(\w+)の複製から値が(\w+)である\s*要素を除いた配列/g, '#without($1, $2)')
+    .replace(/^(\w+)\s*のいずれかの要素の値が(.+?)の値と等しい$/, '#in($1, $2)').replace(/^(\w+)\s*の要素のいずれ(にも|かに)\s*(.+?)の値\s*が格納されて(いない|いる)$/, (_, a, k, x) => `${k === 'にも' ? 'not ' : ''}#in(${a}, ${x})`)
+    .replace(/(\w+)の行番号(\w+)の要素の和/g, '#row($1, $2)').replace(/(\w+)の列番号(\w+)の要素の和/g, '#col($1, $2)').replace(/(\w+)の要素の和/g, '#sum($1)').replace(/(\w+)の行数/g, '#rows($1)').replace(/(\w+)の列数/g, '#cols($1)')
+    .replace(new RegExp(`(${OP})の正の平方根の整数部分`, 'g'), '#isqrt($1)').replace(new RegExp(`(${OP})の正の平方根`, 'g'), '#sqrt($1)').replace(new RegExp(`(${OP})の2乗`, 'g'), '#sq($1)')
+    .replace(/([A-Za-z_]\w*)\s*の\s*(\([^()]*\)|\w+)\s*文字目の文字/g, '#char($1, $2)').replace(/(未定義)?の値/g, (m, u) => u ? m : '');
+  const c = s.match(/^\s*(.+?)\s*が\s*(.+?)\s*(と等しくない|と等しい|以下|以上|より大きい|より小さい|未満)\s*$/), u = s.match(/^\s*(.+?)\s*が\s*未定義\s*$/);
+  return c ? `(${c[1]}) ${CMP[c[3]]} (${c[2]})` : u ? `(${u[1]}) = 未定義` : s;
+}
+const deep = a => a.flat(9), WORDS = {
+  '#inf': () => Infinity, '#in': (a, x) => a.includes(x), '#fill': (n, v) => Array.from({ length: n }, () => copy(v)), '#grid': (r, c, v) => Array.from({ length: r }, () => Array(c).fill(v)),
+  '#uniq': a => [...new Set(deep(a))].sort(), '#without': (a, x) => a.filter(v => v !== x), '#row': (d, r) => d[r - 1].reduce((a, b) => a + b, 0), '#col': (d, c) => d.reduce((a, r) => a + r[c - 1], 0),
+  '#sum': d => deep(d).reduce((a, b) => a + b, 0), '#rows': d => d.length, '#cols': d => d[0].length, '#sqrt': x => Math.sqrt(x), '#isqrt': x => Math.floor(Math.sqrt(x)), '#sq': x => x * x, '#char': (s, n) => s[n - 1],
+  '#join': (a, sep) => a.map(v => show(v)).join(sep), '#comma': (a, b) => [a, b].map(v => typeof v === 'string' ? v : show(v)).join(', '), int: s => Number(s),
+};
 
 class PseudoError extends Error {
   constructor(msg, line) { super(line == null ? msg : `${line + 1}行目：${msg}`); this.line = line; }
@@ -12,13 +35,13 @@ class PseudoError extends Error {
 
 function tokenize(s, line) {
   const out = [];
-  const re = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([A-Za-z_]\w*)|(の要素数|の文字数|の商|の余り|未定義の値|未定義)|(<<|>>|!=|<=|>=|[-+*/=<>()\[\]{},.∧∨⊕]))/gy;
+  const re = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([A-Za-z_#]\w*)|(の要素数|の文字数|の商|の余り|未定義の値|未定義)|(<<|>>|!=|<=|>=|[-+*/=<>()\[\]{},.∧∨⊕▽]))/gy;
   s = s.replace(/"[^"]*"|[＋－−×÷＝≠≦≧＜＞（），：｛｝［］]/g, m => m[0] === '"' ? m : HALF[m]);
   while (re.lastIndex < s.length) {
     if (!s.slice(re.lastIndex).trim()) break;
     const at = re.lastIndex, m = re.exec(s);
     if (!m) throw new PseudoError(`「${s.slice(at).trim().slice(0, 12)}」を読み取れません`, line);
-    if (m[1] != null) out.push({ k: 'num', v: +m[1] });
+    if (m[1] != null) out.push({ k: 'num', v: bits && /^[01]{8}$/.test(m[1]) ? parseInt(m[1], 2) : +m[1] });
     else if (m[2] != null) out.push({ k: 'str', v: m[2] });
     else if (m[3] != null) out.push({ k: /^(and|or|not|mod|true|false)$/.test(m[3]) ? m[3] : 'id', v: m[3] });
     else out.push({ k: m[4] || m[5] });
@@ -27,9 +50,9 @@ function tokenize(s, line) {
 }
 
 // 演算子の優先順位は規定の表に合わせる：単項 → 乗除・mod → 加減 → 関係 → and → or
-const LEVELS = [['or'], ['and'], ['=', '!=', '<=', '>=', '<', '>'], ['<<', '>>', '∧', '∨', '⊕'], ['+', '-'], ['*', '/', 'mod']];
+const LEVELS = [['or'], ['and'], ['=', '!=', '<=', '>=', '<', '>'], ['<<', '>>', '∧', '∨', '⊕', '▽'], ['+', '-'], ['*', '/', 'mod']];
 function parseExpr(text, line) {
-  const t = tokenize(text, line); let i = 0;
+  const t = tokenize(natural(text), line); let i = 0;
   const is = k => t[i]?.k === k, need = k => { if (!is(k)) throw new PseudoError(`「${k}」が必要です`, line); i++; };
   const list = end => { const a = []; if (!is(end)) do a.push(level(0)); while (is(',') && ++i); need(end); return a; };
   function level(n) {
@@ -82,6 +105,11 @@ function splitTop(s) {
 
 function parse(src) {
   const lines = src.replace(/<-/g, '←').split('\n').map(l => l.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '').trim());
+  // かっこが閉じていない行と、語の途中で折り返した行は、次の行とつなぐ
+  const depth = l => { let d = 0; for (const c of l.replace(/"[^"]*"/g, '')) d += '({[（｛［'.includes(c) ? 1 : ')}]）｝］'.includes(c) ? -1 : 0; return d; };
+  for (let i = 0; i < lines.length; i++) for (let l = lines[i], k = 1; k < 4 && i + k < lines.length && (depth(l) > 0 || /(×|文字列を|である)$/.test(l)); k++) {
+    l += ' ' + lines[i + k]; if (depth(l) === 0 && !/(×|文字列を|である)$/.test(l)) { lines[i] = l; for (let j = 1; j <= k; j++) lines[i + j] = ''; }
+  }
   const funcs = {}, top = []; let p = 0;
   const inner = (l, kw) => { const m = l.match(new RegExp(`^${kw}\\s*[（(](.*)[）)]$`)); return m && m[1]; };
   function block(ends) {
@@ -128,12 +156,19 @@ function parse(src) {
       p++; const b = block(['endfor']); p++;
       let r = m.match(/^\s*([A-Za-z_]\w*)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ\s*(増やす|減らす)\s*$/);
       if (r) return { k: 'for', v: r[1], from: parseExpr(r[2], n), to: parseExpr(r[3], n), by: parseExpr(r[4], n), down: r[5] === '減らす', b, l: n };
+      r = m.match(/^\s*([A-Za-z_]\w*)\s*を\s*(.+?)\s*から始めて\s*(.+?)\s*を超えない範囲で\s*(.+?)\s*ずつ\s*増やす\s*$/);
+      if (r) return { k: 'for', v: r[1], from: parseExpr(r[2], n), to: parseExpr(r[3], n), by: parseExpr(r[4], n), b, l: n };
       r = m.match(/^\s*([A-Za-z_]\w*)\s*に\s*(.+?)\s*の要素を順に代入する\s*$/);
       if (r) return { k: 'each', v: r[1], of: parseExpr(r[2], n), b, l: n };
       throw new PseudoError('for は「i を 1 から n まで 1 ずつ増やす」の形で書いてください', n);
     }
     p++;
     if ((m = l.match(/^return(?:\s+(.+)|\s*([（(].*))?$/))) return { k: 'ret', e: m[1] || m[2] ? parseExpr(m[1] || m[2], n) : null, l: n };
+    if (/繰返し(処理)?を終了する$/.test(l)) return { k: 'brk', l: n };
+    if ((m = l.match(/^(.+?)の値を\s*(\d+)\s*増やす$/))) return { k: 'set', to: parseExpr(m[1], n), e: { op: '+', a: parseExpr(m[1], n), b: { lit: +m[2] } }, l: n };
+    if ((m = l.match(/^(.+?)と(.+?)の値を入れ替える$/))) return { k: 'swap', a: parseExpr(m[1], n), b: parseExpr(m[2], n), l: n };
+    if ((m = l.match(/^(\w+)の全要素の値を要素番号の順に空白区切りで出力する$/))) return { k: 'out', e: { call: '#join', args: [{ id: m[1] }, { lit: ' ' }] }, l: n };
+    if ((m = l.match(/^(\w+)の値と(\w+)の値をこの順にコンマ区切りで出力する$/))) return { k: 'out', e: { call: '#comma', args: [{ id: m[1] }, { id: m[2] }] }, l: n };
     if ((m = l.match(/^(.+?)\s*を\s*出力する$/))) return { k: 'out', e: parseExpr(m[1], n), l: n };
     if ((m = l.match(/^(.+?)\s*の末尾\s*に\s*(.+?)\s*を\s*追加する$/))) return { k: 'push', a: parseExpr(m[1], n), e: parseExpr(m[2], n), l: n };
     if ((m = l.match(new RegExp(`^(大域\\s*[:：])?\\s*${TYPES}\\s*[:：]\\s*(.+)$`))))
@@ -151,10 +186,11 @@ function parse(src) {
   return { funcs, top: top.filter(s => s.k !== 'nop') };
 }
 
-const show = v => v === null || v === undefined ? '未定義' : Array.isArray(v) ? `{${v.map(show).join(', ')}}` : typeof v === 'string' ? `"${v}"` : typeof v === 'number' && !Number.isInteger(v) ? String(+v.toFixed(6)) : String(v);
+const show = (v, b = bits) => v === null || v === undefined ? '未定義' : Array.isArray(v) ? `{${v.map(x => show(x, b)).join(', ')}}` : typeof v === 'string' ? `"${v}"` : typeof v === 'number' && b ? v.toString(2).padStart(8, '0') : Math.abs(v) === Infinity ? (v < 0 ? '－∞' : '∞') : typeof v === 'number' && !Number.isInteger(v) ? String(+v.toFixed(6)) : String(v);
 const copy = v => Array.isArray(v) ? v.map(copy) : v;
 
 function run(src, call) {
+  bits = src.includes('8ビット型');
   let ast;
   try { ast = parse(src); } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps: [], out: '', error: e.message, line: e.line }; }
   const { funcs, top } = ast, steps = [], globals = {}, frames = []; let out = '', line = 0;
@@ -181,14 +217,14 @@ function run(src, call) {
     const b = ev(e.b);
     switch (e.op) {
       case '=': return a === b; case '!=': return a !== b;
-      case '+': return typeof a === 'string' && typeof b === 'string' ? a + b : num(a) + num(b);
+      case '+': return typeof a === 'string' && typeof b === 'string' ? a + b : bits ? num(a) + num(b) & 255 : num(a) + num(b);
       case '<': return typeof a === 'string' ? a < b : num(a) < num(b); case '>': return typeof a === 'string' ? a > b : num(a) > num(b);
       case '<=': return num(a) <= num(b); case '>=': return num(a) >= num(b);
-      case '-': return num(a) - num(b); case '*': return num(a) * num(b);
+      case '-': return bits ? num(a) - num(b) & 255 : num(a) - num(b); case '*': return num(a) * num(b);
       case '/': if (num(b) === 0) err('0で割っています'); return num(a) / b;
       case 'quo': if (num(b) === 0) err('0で割っています'); return Math.trunc(num(a) / b);
       case 'mod': if (num(b) === 0) err('0で割っています'); return num(a) % b;
-      case '∧': return num(a) & num(b); case '∨': return num(a) | num(b); case '⊕': return num(a) ^ num(b);
+      case '∧': return num(a) & num(b); case '∨': return num(a) | num(b); case '⊕': case '▽': return num(a) ^ num(b);
       case '<<': return num(a) << num(b); case '>>': return num(a) >>> num(b);
     }
   }
@@ -197,15 +233,15 @@ function run(src, call) {
     const a = ev(to.at); a[idx(a, ev(to.i))] = v;
   }
   function invoke(name, args) {
-    const f = funcs[name]; if (!f) err(`関数 ${name} はありません`);
+    const f = funcs[name]; if (!f && WORDS[name]) return WORDS[name](...args); if (!f) err(`関数 ${name} はありません`);
     if (f.params.length !== args.length) err(`${name} の引数は${f.params.length}個です`);
     if (frames.length > 200) err('関数の呼出しが深くなりすぎました。終わりの条件を確かめてください');
     const back = line; frames.push({ name, vars: Object.fromEntries(f.params.map((p, i) => [p, args[i]])) });
-    line = f.line; rec(f.line, `${name}(${args.map(show).join(', ')}) を呼び出した`);
+    line = f.line; rec(f.line, `${name}(${args.map(v => show(v)).join(', ')}) を呼び出した`);
     const r = exec(f.body); frames.pop(); line = back;
-    return r ? r.v : undefined;
+    return r && r !== BRK ? r.v : undefined;
   }
-  const truth = v => v ? '条件は真' : '条件は偽';
+  const BRK = {}, truth = v => v ? '条件は真' : '条件は偽';
   function exec(body) {
     for (const s of body) { const r = one(s); if (r) return r; }
   }
@@ -215,26 +251,28 @@ function run(src, call) {
       case 'decl': for (const x of s.items) { const v = x.e ? ev(x.e) : null; line = s.l; (s.g || !frames.length ? globals : frames.at(-1).vars)[x.v] = v; } rec(s.l); return;
       case 'set': { const v = ev(s.e); line = s.l; assign(s.to, v); rec(s.l); return; }
       case 'push': { const v = ev(s.e), a = ev(s.a); line = s.l; if (!Array.isArray(a)) err('追加できるのは配列だけです'); a.push(v); rec(s.l); return; }
+      case 'brk': rec(s.l, '繰返しを途中で終える'); return BRK;
+      case 'swap': { const x = ev(s.a), y = ev(s.b); assign(s.a, y); assign(s.b, x); line = s.l; rec(s.l); return; }
       case 'out': { const v = ev(s.e); line = s.l; out += (out ? '\n' : '') + (typeof v === 'string' ? v : show(v)); rec(s.l); return; }
       case 'expr': ev(s.e); line = s.l; rec(s.l); return;
       case 'ret': { const v = s.e ? ev(s.e) : undefined; line = s.l; rec(s.l, s.e ? `${show(v)} を返す` : '呼出し元に戻る'); return { v }; }
       case 'if': for (const a of s.arms) { line = a.l; if (!a.c) { rec(a.l); return exec(a.b); } const c = ev(a.c); line = a.l; rec(a.l, truth(c)); if (c) return exec(a.b); } return;
-      case 'while': for (;;) { line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; const r = exec(s.b); if (r) return r; }
-      case 'do': for (;;) { const r = exec(s.b); if (r) return r; line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; }
+      case 'while': for (;;) { line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; const r = exec(s.b); if (r === BRK) return; if (r) return r; }
+      case 'do': for (;;) { const r = exec(s.b); if (r === BRK) return; if (r) return r; line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; }
       case 'for': {
         const from = ev(s.from), to = ev(s.to), by = ev(s.by) * (s.down ? -1 : 1), set = v => { const o = scope(s.v) || (frames.length ? frames.at(-1).vars : globals); o[s.v] = v; };
         if (!by) err('増やす量が0です');
-        for (let v = from; ; v += by) { line = s.l; set(v); const go = by > 0 ? v <= to : v >= to; rec(s.l, go ? `${s.v} は ${show(v)}` : '繰返しを終える'); if (!go) return; const r = exec(s.b); if (r) return r; }
+        for (let v = from; ; v += by) { line = s.l; set(v); const go = by > 0 ? v <= to : v >= to; rec(s.l, go ? `${s.v} は ${show(v)}` : '繰返しを終える'); if (!go) return; const r = exec(s.b); if (r === BRK) return; if (r) return r; }
       }
-      case 'each': for (const v of ev(s.of)) { line = s.l; (scope(s.v) || (frames.length ? frames.at(-1).vars : globals))[s.v] = v; rec(s.l, `${s.v} は ${show(v)}`); const r = exec(s.b); if (r) return r; } return;
+      case 'each': for (const v of ev(s.of)) { line = s.l; (scope(s.v) || (frames.length ? frames.at(-1).vars : globals))[s.v] = v; rec(s.l, `${s.v} は ${show(v)}`); const r = exec(s.b); if (r === BRK) return; if (r) return r; } return;
     }
   }
   let value;
   try {
     exec(top);
-    if (call?.trim()) { line = null; value = ev(parseExpr(call, null)); }
-  } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps, out, error: e.message, line: e.line }; }
-  return { steps, out, value };
+    for (const c of (call || '').split(';')) if (c.trim()) { line = null; value = ev(parseExpr(c, null)); }
+  } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps, out, bits, error: e.message, line: e.line }; }
+  return { steps, out, value, bits };
 }
 if (typeof module !== 'undefined') module.exports = { run, parse, show };
 else globalThis.Pseudo = { run, show };
