@@ -348,8 +348,7 @@ function log() {
     <section class="sec" style="max-width:420px"><h2 style="margin-bottom:10px">設定</h2><label for="date">試験日</label><input type="date" id="date" value="${esc(p.date || '')}"><label for="theme">画面の明るさ</label><select id="theme"><option value="">端末に合わせる</option><option value="light">明るい</option><option value="dark">暗い</option></select>
       <div class="acts"><button class="btn s" id="wipe">学習の記録を消す</button></div><div id="sure" hidden class="why" style="margin-top:10px"></div></section></div>`;
   $('#date').onchange = e => store.put('prefs', { ...prefs(), date: e.target.value });
-  const th = $('#theme'); try { th.value = localStorage.getItem('fed-theme') || ''; } catch { }
-  th.onchange = () => { const v = th.value; try { v ? localStorage.setItem('fed-theme', v) : localStorage.removeItem('fed-theme'); } catch { } v ? document.documentElement.dataset.theme = v : delete document.documentElement.dataset.theme; };
+  const th = $('#theme'); th.value = Look.get(); th.onchange = () => Look.set(th.value);
   $('#wipe').onclick = () => { const s = $('#sure'); s.hidden = false; s.innerHTML = '<p>解いた記録、メモ、印がすべて消えます。元に戻せません。</p><button class="btn" id="yes">すべて消す</button>'; $('#yes').onclick = () => { for (const k of store.ids('')) if (k !== 'prefs' && k !== 'lab') store.put(k, null); V = K = ended = UP = result = null; VS = {}; log(); }; };
 }
 

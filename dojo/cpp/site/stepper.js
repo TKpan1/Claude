@@ -1,12 +1,15 @@
 // 実行の記録を1手ずつ見せる部品
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KW = 'alignas|auto|bool|break|case|catch|char|class|const|constexpr|continue|default|delete|do|double|else|enum|explicit|false|final|float|for|friend|if|inline|int|long|mutable|namespace|new|noexcept|nullptr|operator|override|private|protected|public|return|short|signed|sizeof|static|static_cast|struct|switch|template|this|throw|true|try|typename|unsigned|using|virtual|void|while';
-const TOK = new RegExp(`(//[^\\n]*)|(#\\w+[^\\n]*)|("(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*')|\\b(${KW})\\b|\\b(std::\\w+)|\\b(\\d[\\d.]*)\\b`, 'g');
+// コードの言葉を種類ごとに分ける：コメント、#include など、文字列、流れを決める言葉、そのほかの決まった言葉、標準の部品と自分で作った型、関数名、数
+const FLOW = 'break|case|catch|continue|default|delete|do|else|for|if|new|return|switch|throw|try|while';
+const WORD = 'alignas|auto|bool|char|class|concept|const|constexpr|double|enum|explicit|false|final|float|friend|inline|int|long|mutable|namespace|noexcept|nullptr|operator|override|private|protected|public|requires|short|signed|sizeof|static|static_cast|struct|template|this|true|typename|unsigned|using|virtual|void';
+const TOK = new RegExp([String.raw`(//[^\n]*)`, String.raw`(#\w+)`, String.raw`("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|(?<=#include )<\w+>)`, String.raw`\b(${FLOW})\b`, String.raw`\b(${WORD})\b`,
+  String.raw`(\bstd::\w+\b(?!\()|\b[A-Z]\w*\b(?!\())`, String.raw`((?:\bstd::)?\b[A-Za-z_]\w*(?=\())`, String.raw`\b(\d[\d.]*)\b`].join('|'), 'g');
+const KIND = ['', 'c', 'q', 's', 'q', 'k', 't', 'f', 'n'];
 function paint(code) {
   let out = '', at = 0;
   for (const m of code.matchAll(TOK)) {
-    out += esc(code.slice(at, m.index));
-    out += `<span class="${m[1] ? 'c' : m[2] ? 'd' : m[3] ? 's' : m[4] ? 'k' : m[5] ? 't' : 'd'}">${esc(m[0])}</span>`;
+    out += esc(code.slice(at, m.index)) + `<span class="${KIND[m.findIndex((x, i) => i && x != null)]}">${esc(m[0])}</span>`;
     at = m.index + m[0].length;
   }
   return out + esc(code.slice(at));
@@ -67,7 +70,7 @@ const Mem = {
         d += `<path d="M${x1} ${y1}C${out} ${y1} ${out} ${y2} ${x2} ${y2}" marker-end="url(#ah)"/>`;
       }
     });
-    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)" stroke="none"/></marker></defs><g fill="none" stroke="var(--ink)" stroke-width="2">${d}</g>`;
+    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ptr)" stroke="none"/></marker></defs><g fill="none" stroke="var(--ptr)" stroke-width="2">${d}</g>`;
   }
 };
 
@@ -75,7 +78,7 @@ function stepper(block, steps, start = 0) {
   const el = document.createElement('section'), L = block.c.split('\n'), last = steps.length - 1, heapUsed = steps.some(s => s.h.length);
   el.className = 'step'; el.setAttribute('aria-label', '1行ずつ動かす: ' + block.t);
   const lines = [];
-  L.forEach((l, i) => lines.push(`<div data-l="${i + 1}"><i>${i + 1}</i>${paint(l) || ' '}</div>`));
+  L.forEach((l, i) => lines.push(`<div data-l="${i + 1}" style="--in:${l.search(/\S|$/)}"><i>${i + 1}</i>${paint(l) || ' '}</div>`));
   el.innerHTML = `<div class="ttl"><span>${esc(block.t)}</span><small></small></div><div class="grid"><div class="src" tabindex="0" aria-label="コード">${lines.join('')}</div>
     <div><div class="say" aria-live="polite"><small></small><p></p></div>
     <div class="ctl"><button data-a="0">最初</button><button data-a="-1">戻る</button><button class="main" data-a="1">次へ</button><input type="range" min="0" max="${last}" value="0" aria-label="何手目を見るか"></div>
@@ -109,4 +112,4 @@ function stepper(block, steps, start = 0) {
   let w = 0; const ro = new ResizeObserver(() => { if (mem.clientWidth !== w) { w = mem.clientWidth; mem.style.minHeight = ''; room(); follow(); } fit(); }); ro.observe(mem);
   go(start); return el;
 }
-const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const rich = s => esc(s).replace(/`([^`]+)`/g, (_, c) => `<code>${paint(c.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k])))}</code>`).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');

@@ -69,7 +69,20 @@ function rich(text, runs) {
   }
   return out.join('');
 }
+// コードの言葉を種類ごとに分ける：空欄、コメント、文字列、型、制御の言葉（SQL を含む）、真偽と演算の言葉、関数名、数
+const PARTS = /(【 ?[　a-z] ?】)|(\/\*.*?\*\/|\/\/.*)|("[^"]*")|((?:整数|実数|文字列|文字|論理)型(?:の(?:二次元)?配列(?:の配列)?)?)|\b(if|elseif|else|endif|while|endwhile|do|for|endfor|return|SELECT|FROM|WHERE|GROUP|HAVING|ORDER|BY|AS|JOIN|INNER|LEFT|OUTER|ON|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|DISTINCT|EXISTS|UNION)\b|\b(true|false|and|or|not|mod|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|ASC|DESC)\b|([A-Za-z_]\w*)(?=\()|(?<![\w.])(\d+(?:\.\d+)?)(?!\w)/g;
+const KIND = [, 'blank', 'c', 's', 't', 'q', 'k', 'f', 'n'];
+function paint(l) {
+  return esc(l) === '' ? '' : l.split(PARTS).length === 1 ? esc(l) : [...function* () {
+    let at = 0;
+    for (const m of l.matchAll(PARTS)) {
+      const i = m.findIndex((x, j) => j && x != null), w = m[0]; yield esc(l.slice(at, m.index)); at = m.index + w.length;
+      yield i === 1 ? `<mark>　${/　| /.test(w) ? '空欄' : w[1]}　</mark>` : `<span class="${KIND[i]}">${esc(w)}</span>`;
+    }
+    yield esc(l.slice(at));
+  }()].join('');
+}
 // 行番号付きのコード。空欄を目立たせる
 function codeHtml(src, at) {
-  return `<div class="code"><ol>${src.split('\n').map((l, i) => `<li${i === at ? ' class="now"' : ''}>${esc(l).replace(/【( ?)([　a-z])\1】/g, (_, sp, n) => `<mark>　${n === '　' || sp ? '空欄' : n}　</mark>`) || ' '}</li>`).join('')}</ol></div>`;
+  return `<div class="code"><ol>${src.split('\n').map((l, i) => `<li${i === at ? ' class="now"' : ''}>${paint(l) || ' '}</li>`).join('')}</ol></div>`;
 }

@@ -5,7 +5,9 @@
   cpp trace   1行ずつの記録を gdb で取る。行末の //@ はその行の説明
   cpp error   コンパイルエラーになること     cpp warn  警告が出ること
   cpp ub      検査付きで動かすと、間違いが報告されること
-行頭の印: //?? 期待する表示（正規表現）  //~ main の中に足す隠し行  //^ main の外に足す隠し行
+行頭の印: //?? 期待する表示（正規表現）  //= その表示の日本語の意味  //~ main の中に足す隠し行  //^ main の外に足す隠し行
+行末の //@ は、trace 以外のコードでも使える。画面では、その行の横（狭い画面では下）に説明が並ぶ
+章の印: @why 導入（章の初めに出る）  @sum 要点（本文の後に出る）  @lang @terms @task @hint @answer @trap
 """
 import concurrent.futures as cf, glob, hashlib, json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,16 +21,17 @@ def sh(cmd, env=None, t=60):
     return r.returncode, r.stdout, r.stderr
 
 def split_code(raw):
-    show, hid_in, hid_top, want, notes = [], [], [], None, {}
+    show, hid_in, hid_top, want, mean, notes = [], [], [], None, None, {}
     for l in raw:
         if l.startswith('//??'): want = l[4:].strip()
+        elif l.startswith('//='): mean = l[3:].strip()
         elif l.startswith('//~'): hid_in.append(l[3:].strip())
         elif l.startswith('//^'): hid_top.append(l[3:].strip())
         else:
             m = re.match(r'(.*?)\s*//@\s*(.*)$', l)
             if m: notes[len(show) + 1] = m[2]; l = m[1]
             show.append(l)
-    return '\n'.join(show), hid_in, hid_top, want, notes
+    return '\n'.join(show), hid_in, hid_top, want, mean, notes
 
 def full(kind, code, hid_in, hid_top):
     if 'int main' in code: return code + '\n'
@@ -171,7 +174,7 @@ def blocks(lines, where, traces):
             raw = lines[i + 1:j]; i = j + 1
             if kind[0] == 'text': out.append({'k': 'text', 'c': '\n'.join(raw)}); continue
             if kind[0] == 'out': errors.append(f'{where} 出力だけが余っている'); continue
-            code, hi, ht, want, notes = split_code(raw); exp = None; kind = kind[1:]
+            code, hi, ht, want, mean, notes = split_code(raw); exp = None; kind = kind[1:]
             if i < len(lines) and lines[i] == '```out':
                 j = i + 1
                 while lines[j] != '```': j += 1
@@ -181,7 +184,7 @@ def blocks(lines, where, traces):
             if kind[0] == 'trace':
                 codes[opt['id']] = (code, notes)
                 out.append({'k': 'trace', 'id': opt['id'], 't': ' '.join(kind).split('title=')[1], 'c': code, 'n': notes})
-            else: out.append({'k': kind[0], 'c': code, **({'o': exp} if exp else {})})
+            else: out.append({'k': kind[0], 'c': code, **({'n': notes} if notes else {}), **({'o': exp} if exp else {}), **({'j': mean} if mean else {})})
             jobs.append((where, kind, full(kind, code, hi, ht), want, exp, opt.get('id'), out[-1]))
             continue
         if l.startswith('|'):
@@ -213,6 +216,7 @@ for n, path in enumerate(sorted(glob.glob(f'{HERE}/src/*.md')), 1):
     for p in parts:
         h, b = p[0], p[1:]; w = f'{os.path.basename(path)} {h}'
         if h.startswith('## '): ch['s'].append({'h': h[3:], 'b': blocks(b, w, None)})
+        elif h in ('@why', '@sum'): ch[h[1:]] = blocks(b, w, None)
         elif h == '@lang': ch['lang'] = blocks(b, w, None)
         elif h == '@terms': ch['terms'] = [[x.strip() for x in l.split(';;')] for l in b if l.strip()]
         elif h.startswith('@task'):

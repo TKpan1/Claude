@@ -6,7 +6,11 @@ const LABEL = { run: 'コード', error: 'コンパイルエラーになる', wa
 
 function code(b) {
   const bad = ['error', 'warn', 'ub'].includes(b.k);
-  return `<div class="code${bad ? ' no' : ''}"><div class="bar"><span>${LABEL[b.k]}</span><button data-copy>コピー</button></div><pre tabindex="0"><code>${b.k === 'text' ? esc(b.c) : paint(b.c)}</code></pre>${b.o ? `<div class="out"><b>出力</b><pre>${esc(b.o)}</pre></div>` : ''}${b.m ? `<div class="out"><b>${SAID[b.k]}</b><pre class="wrapt">${esc(b.m)}</pre></div>` : ''}</div>`;
+  return `<div class="code${bad ? ' no' : ''}"><div class="bar"><span>${LABEL[b.k]}</span><button data-copy>コピー</button></div>${b.n ? noted(b) : `<pre tabindex="0"><code>${b.k === 'text' ? esc(b.c) : paint(b.c)}</code></pre>`}${b.o ? `<div class="out"><b>出力</b><pre>${esc(b.o)}</pre></div>` : ''}${b.m ? `<div class="out"><b>${SAID[b.k]}</b><pre class="wrapt">${esc(b.m)}</pre>${b.j ? `<p class="mean"><b>意味</b>${rich(b.j)}</p>` : ''}</div>` : ''}</div>`;
+}
+// 行ごとの説明が付いたコード。1行を「コード」と「説明」の組にして並べる
+function noted(b) {
+  return `<div class="noted" role="group" aria-label="説明付きのコード">${b.c.split('\n').map((l, i) => `<div class="ln${b.n[i + 1] ? ' has' : ''}"><code style="--in:${l.search(/\S|$/)}">${paint(l) || ' '}</code>${b.n[i + 1] ? `<span>${rich(b.n[i + 1])}</span>` : ''}</div>`).join('')}</div>`;
 }
 function blocks(list) {
   return (list || []).map(b => {
@@ -33,9 +37,10 @@ function home() {
 
 function chapter(c) {
   const n = num(c), prev = CH[n - 2], next = CH[n];
-  main.innerHTML = `<div class="book two"><aside class="side"><nav aria-label="この章の見出し">${c.s.map((s, i) => `<a href="#${c.id}-s${i + 1}">${esc(s.h)}</a>`).join('')}<a href="#${c.id}-lang">ほかの言語では</a><a href="#${c.id}-task">書いてみる</a><a href="#${c.id}-words">この章の用語</a></nav></aside>
-    <article class="body"><p class="no">${n}章</p><h1>${esc(c.t)}</h1><p class="note">${esc(c.aim)}</p>
+  main.innerHTML = `<div class="book two"><aside class="side"><nav aria-label="この章の見出し">${c.s.map((s, i) => `<a href="#${c.id}-s${i + 1}">${esc(s.h)}</a>`).join('')}${c.sum ? `<a href="#${c.id}-sum">この章の要点</a>` : ''}<a href="#${c.id}-lang">ほかの言語では</a><a href="#${c.id}-task">書いてみる</a><a href="#${c.id}-words">この章の用語</a></nav></aside>
+    <article class="body"><p class="chap">${n}章</p><h1>${esc(c.t)}</h1>${c.why ? `<div class="why">${blocks(c.why)}</div>` : `<p class="note">${esc(c.aim)}</p>`}
     ${c.s.map((s, i) => `<h2 id="${c.id}-s${i + 1}">${esc(s.h)}</h2>${blocks(s.b)}`).join('')}
+    ${c.sum ? `<h2 id="${c.id}-sum">この章の要点</h2>${blocks(c.sum)}` : ''}
     <h2 id="${c.id}-lang">ほかの言語では</h2>${blocks(c.lang)}
     <h2 id="${c.id}-task">書いてみる</h2><p>このページではC++を動かせません。書いたコードは<a href="#try">試し方</a>の環境で動かし、出力を解答例と比べてください。書き方は解答例と違ってもかまいません。</p>
     ${c.tasks.map(t => `<section class="task"><h3>${esc(t.t)}</h3>${blocks(t.q)}
@@ -56,7 +61,14 @@ function chapter(c) {
       main.querySelector(`[data-note="${t.id}"]`).textContent = Store.note('draft-' + t.id);
     });
   };
-  draw(); live.push(draw);
+  draw(); live.push(draw); follow(c);
+}
+// 読んでいる見出しを、横の目次で示す
+let watch = null;
+function follow(c) {
+  watch?.disconnect(); const links = [...main.querySelectorAll('.side a')], heads = links.map(a => document.getElementById(a.hash.slice(1)));
+  const mark = () => { let k = -1; heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) k = i; }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+  watch = new IntersectionObserver(mark, { rootMargin: '-130px 0px -40% 0px', threshold: [0, 1] }); heads.forEach(h => watch.observe(h)); mark();
 }
 
 function words() {
@@ -106,7 +118,7 @@ async function copy(btn, text) {
 }
 main.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if ('copy' in b.dataset) copy(b, b.closest('.code').querySelector('pre').textContent);
+  if ('copy' in b.dataset) copy(b, [...b.closest('.code').querySelectorAll('.noted code, .bar + pre')].map(x => x.textContent.trimEnd()).join('\n'));
   if (b.dataset.copyta) copy(b, document.getElementById('ta-' + b.dataset.copyta).value);
   if (b.dataset.start) { const ta = document.getElementById('ta-' + b.dataset.start); Store.set('draft-' + b.dataset.start, { t: START }); ta.focus(); ta.setSelectionRange(38, 38); }
 });

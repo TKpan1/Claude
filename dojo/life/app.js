@@ -1,6 +1,6 @@
 {
   const $ = (s, r = document) => r.querySelector(s), view = $('#view'), q = $('#q');
-  const UNKNOWN = [['ふるさと納税のワンストップ特例の、申請書の締め切り日', 'pay-furusato'], ['子どもが病院の窓口で払う割合', 'sick-window'], ['国民健康保険の人の傷病手当金', 'sick-pay'], ['敷金・礼金の月数に、法律の上限があるか', 'home-cost']];
+  const UNKNOWN = [['ふるさと納税のワンストップ特例の、申請書の締め切り日（全国共通かどうか）', 'pay-furusato'], ['所得税の確定申告がいらない副業の、住民税の申告', 'pay-kakutei'], ['親の健康保険に入っていた人が、就職したときの書類', 'join-kokuho'], ['敷金・礼金の月数の上限が、民法と借地借家法のほかにあるか', 'home-cost'], ['壁紙の張り替えの相場', 'home-exit']];
 
   /* 入力した数字は、この端末のブラウザにだけ残す */
   const KEY = 'kurashi.calc.v1'; let mem = {};
@@ -20,9 +20,14 @@
 
   /* 部品 */
   const text = s => E(s).replace(/未確認/g, '<strong class="un">未確認</strong>').replace(/^予定：/, '<strong>予定：</strong>');
-  const block = b => typeof b === 'string' ? `<p>${text(b)}</p>` : b.ul ? `<ul>${b.ul.map(x => `<li>${text(x)}</li>`).join('')}</ul>`
+  const amount = v => `<b${/^−/.test(v) ? ' class="neg"' : ''}>${text(v)}</b>`;
+  const example = x => `<figure class="ex"><figcaption>${text(x.t)}</figcaption><ul>${x.r.map((r, i) => `<li${i === x.r.length - 1 && !x.flat ? ' class="sum"' : ''}><span>${text(r[0])}${r[2] ? `<small>${text(r[2])}</small>` : ''}</span>${amount(r[1])}</li>`).join('')}</ul>${x.n ? `<p>${text(x.n)}</p>` : ''}</figure>`;
+  const bars = x => { const top = Math.max(...x.r.map(r => r[1])); return `<figure class="bars"><figcaption>${text(x.t)}</figcaption><ul>${x.r.map(r => `<li><span>${text(r[0])}</span><i><u style="width:${(r[1] / top * 100).toFixed(1)}%"></u></i><b>${text(r[2])}</b></li>`).join('')}</ul>${x.n ? `<p>${text(x.n)}</p>` : ''}</figure>`; };
+  const pairs = (c, L) => `<dl class="${c}">${L.map(([a, b]) => `<div><dt>${text(a)}</dt><dd>${text(b)}</dd></div>`).join('')}</dl>`;
+  const block = b => typeof b === 'string' ? `<p>${text(b)}</p>` : b.h ? `<h3>${E(b.h)}</h3>` : b.ul ? `<ul>${b.ul.map(x => `<li>${text(x)}</li>`).join('')}</ul>`
+    : b.ol ? `<ol class="steps">${b.ol.map(x => `<li>${text(x)}</li>`).join('')}</ol>` : b.w ? pairs('words', b.w) : b.tl ? pairs('tl', b.tl) : b.ex ? example(b.ex()) : b.bars ? bars(b.bars()) : b.q ? `<figure class="letter"><figcaption>${text(b.t)}</figcaption>${b.q.map(x => `<p>${text(x)}</p>`).join('')}</figure>`
     : `<div class="scroll"><table><thead><tr>${b.t[0].map(c => `<th scope="col">${E(c)}</th>`).join('')}</tr></thead><tbody>${b.t.slice(1).map(r => `<tr>${r.map(c => `<td>${text(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const src = (s, a, d) => `<div class="src"><p>${E(a)}（${E(d.replace(/-0?/g, '/'))}に確認）</p><ul>${s.map(k => `<li>${E(SOURCES[k][0])}「<a href="${E(SOURCES[k][2])}" target="_blank" rel="noopener">${E(SOURCES[k][1])}</a>」</li>`).join('')}</ul></div>`;
+  const src = (s, a, d) => `<details class="src"><summary>出典 ${s.length}件<span>${E(a)}（${E(d.replace(/-0?/g, '/'))}に確認）</span></summary><ul>${s.map(k => `<li>${E(SOURCES[k][0])}「<a href="${E(SOURCES[k][2])}" target="_blank" rel="noopener">${E(SOURCES[k][1])}</a>」</li>`).join('')}</ul></details>`;
   const form = id => FORMS.find(f => f.id === id), item = id => ITEMS.find(i => i.id === id);
   const row = (h, t, d) => `<li><a href="#${h}"><b>${E(t)}</b><span>${E(d)}</span></a></li>`;
 
@@ -50,6 +55,14 @@
       <p class="lead">${text(i.c)}</p>${i.when || i.to ? `<dl>${i.when ? `<dt>いつ</dt><dd>${text(i.when)}</dd>` : ''}${i.to ? `<dt>どこへ</dt><dd>${text(i.to)}</dd>` : ''}</dl>` : ''}
       <div class="body">${i.b.map(block).join('')}${i.calc ? `<p><a class="btn s" href="#calc-${i.calc}">計算欄：${E(form(i.calc).t)}</a></p>` : ''}</div>${src(i.s, i.a, i.d)}</article>`).join('')}</div></div>
       <nav aria-label="ほかの場面"><h2 class="sub" style="margin-top:36px">ほかの場面</h2><div class="other">${SCENES.filter(x => x !== s).map(x => `<a href="#scene-${x.id}">${E(x.t)}</a>`).join('')}</div></nav></div>`;
+    /* 読んでいる項目を、横の目次で示す */
+    const links = [...view.querySelectorAll('.toc a')], heads = [...view.querySelectorAll('.it')];
+    const mark = () => { let k = 0; heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 160) k = i; }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    onscroll = mark; mark();
+  }
+
+  function calcs() {
+    view.innerHTML = `<div class="wrap page"><h1>計算欄</h1><p>入れた数字はこの端末にだけ残り、どこにも送りません。</p><ul class="rows">${FORMS.map(f => row('calc-' + f.id, f.t, f.d)).join('')}</ul></div>`;
   }
 
   /* 棒グラフ。rows: [横の値, 系列1, 系列2…] を下から積む */
@@ -89,7 +102,7 @@
         : `<input id="${id}" data-n="${n}" type="${k === 'date' ? 'date' : 'text'}"${k === 'date' ? '' : ` inputmode="${signed(F, n) ? 'text' : 'decimal'}" autocomplete="off"`} value="${E(k === 'yen' && num(cur) ? yen(num(cur)) : cur)}">`;
       return `<div><label for="${id}">${E(t)}${hint}</label><div class="in">${el}${u ? `<span>${E(u)}</span>` : ''}</div></div>`;
     };
-    view.innerHTML = `<div class="wrap page"><a class="back" href="#home">場面の一覧へ</a><div class="phead"><h1>計算欄：${E(F.t)}</h1><p>${E(F.d)}</p></div>
+    view.innerHTML = `<div class="wrap page"><a class="back" href="#calc">計算欄の一覧へ</a><div class="phead"><h1>計算欄：${E(F.t)}</h1><p>${E(F.d)}</p></div>
       <div class="calc"><form class="f">${F.f.map(field).join('')}<div class="keep"><p>入れた数字はこの端末のブラウザにだけ残り、どこにも送りません。</p><button type="button" class="btn s" id="reset">入れた数字を消して例に戻す</button></div><a class="bar" href="#"></a></form><div><div class="out" aria-live="polite"></div></div></div>
       <section class="pre"><h2 class="sub">計算の前提（答えはめやす）</h2><ul>${F.pre.map(p => `<li>${text(p)}</li>`).join('')}</ul>${src(F.s, F.a, '2026-12-31')}
       <h2 class="sub" style="margin-top:24px">関係する項目</h2><div class="other">${F.it.map(i => `<a href="#${i}">${E(item(i).t)}</a>`).join('')}</div></section></div>`;
@@ -106,8 +119,8 @@
   addEventListener('resize', () => { if (innerWidth !== last) { last = innerWidth; redraw && redraw(); } });
 
   /* 検索。ひらがな・カタカナ、全角・半角の違いはそろえる */
-  const norm = s => s.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/,/g, '');
-  const flat = b => typeof b === 'string' ? b : b.ul ? b.ul.join(' ') : b.t.flat().join(' ');
+  const norm = s => s.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[,\u200b]/g, '');
+  const flat = b => typeof b === 'string' ? b : b.h || b.q?.join(' ') || (b.ul || b.ol)?.join(' ') || (b.w || b.tl || b.t)?.flat().join(' ') || (f => f.t + ' ' + f.r.flat().join(' ') + ' ' + (f.n || ''))((b.ex || b.bars)());
   const INDEX = [...ITEMS.map(i => ({ h: i.id, t: i.t, d: i.c, f: [i.t, i.k, i.c + ' ' + (i.when || '') + ' ' + (i.to || ''), i.b.map(flat).join(' ')] })), ...FORMS.map(f => ({ h: 'calc-' + f.id, t: '計算欄：' + f.t, d: f.d, f: [f.t + ' 計算', f.k, f.d, ''] }))].map(x => ({ ...x, f: x.f.map(norm) }));
   function search(s) {
     const w = norm(s).split(/\s+/).filter(Boolean);
@@ -118,17 +131,20 @@
   let shown = '';
   function route() {
     const h = location.hash.slice(1) || 'home', i = item(h), s = SCENES.find(x => 'scene-' + x.id === h) || (i && SCENES.find(x => x.id === i.sc)), F = FORMS.find(f => 'calc-' + f.id === h);
-    const key = s ? 'scene-' + s.id : F ? h : 'home';
-    if (key !== shown) { redraw = null; s ? scene(s) : F ? calc(F) : home(); shown = key; }
-    document.title = (i ? i.t + ' - ' : s ? s.t + ' - ' : F ? F.t + ' - ' : '') + '暮らしとお金';
+    const key = s ? 'scene-' + s.id : F || h === 'calc' ? h : 'home';
+    if (key !== shown) { redraw = null; onscroll = null; s ? scene(s) : F ? calc(F) : h === 'calc' ? calcs() : home(); shown = key; }
+    document.title = (i ? i.t + ' - ' : s ? s.t + ' - ' : F ? F.t + ' - ' : h === 'calc' ? '計算欄 - ' : '') + '暮らしとお金';
     if (i) document.getElementById(h).scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: 0, behavior: 'instant' });
   }
-  addEventListener('hashchange', () => { q.value = ''; route(); });
+  /* 狭い画面では、検索欄を「探す」で開く */
+  const opener = $('#open'), openFind = on => { $('.top').classList.toggle('finding', on); opener.setAttribute('aria-expanded', on); opener.textContent = on ? '閉じる' : '探す'; };
+  opener.onclick = () => { const on = opener.getAttribute('aria-expanded') !== 'true'; openFind(on); if (on) q.focus(); else if (q.value) { q.value = ''; q.dispatchEvent(new Event('input')); } };
+  addEventListener('hashchange', () => { q.value = ''; openFind(false); route(); });
   /* いま開いているのと同じリンクを押したときは hashchange が起きないので、ここで開き直す */
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === (location.hash || '#home')) { e.preventDefault(); q.value = ''; Trail.set(); if (shown === 'search') shown = ''; route(); } });
-  q.addEventListener('input', () => { const s = q.value.trim(); if (s) { shown = 'search'; redraw = null; search(s); scrollTo(0, 0); Trail.set('戻る', () => { q.value = ''; Trail.set(); route(); }); } else if (shown === 'search') { Trail.set(); route(); } });
+  q.addEventListener('input', () => { const s = q.value.trim(); if (s) { shown = 'search'; redraw = null; onscroll = null; search(s); scrollTo(0, 0); Trail.set('戻る', () => { q.value = ''; Trail.set(); route(); }); } else if (shown === 'search') { Trail.set(); route(); } });
   /* 検索の結果から項目を開いたあと「戻る」を押すと、同じ言葉の結果に戻る */
-  Trail.save = () => shown === 'search' ? q.value : ''; Trail.restore = s => { if (s) { q.value = s; q.dispatchEvent(new Event('input')); } };
+  Trail.save = () => shown === 'search' ? q.value : ''; Trail.restore = s => { if (s) { openFind(true); q.value = s; q.dispatchEvent(new Event('input')); } };
   $('#find').addEventListener('submit', e => { e.preventDefault(); q.blur(); });
   route();
 }
