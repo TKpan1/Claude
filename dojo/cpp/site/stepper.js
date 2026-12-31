@@ -67,7 +67,7 @@ const Mem = {
         d += `<path d="M${x1} ${y1}C${out} ${y1} ${out} ${y2} ${x2} ${y2}" marker-end="url(#ah)"/>`;
       }
     });
-    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--hot)" stroke="none"/></marker></defs><g fill="none" stroke="var(--hot)" stroke-width="2">${d}</g>`;
+    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)" stroke="none"/></marker></defs><g fill="none" stroke="var(--ink)" stroke-width="2">${d}</g>`;
   }
 };
 
