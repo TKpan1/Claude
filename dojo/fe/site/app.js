@@ -88,7 +88,7 @@ function home() {
 
 // ---- 解説 ----
 function book() {
-  main.innerHTML = `<div class="wrap"><h1>解説</h1><p class="aim">上から順に読むと、前の章の言葉を使って次の章が読めます。気になる章だけ読んでもかまいません。</p>
+  main.innerHTML = `<div class="wrap"><h1>解説</h1>
     <div class="map" style="margin-top:26px">${groups().map(([g, cs]) => `<section><h3>${esc(g)}</h3>${cs.map(c => `<div class="chap"><a href="#ch-${c.id}">${c.id}　${esc(c.t)}</a><span></span><span class="muted" style="grid-column:1/-1;line-height:1.5">${esc(c.aim)}</span></div>`).join('')}</section>`).join('')}</div>
     <section class="sec"><h2>用語をさがす</h2><p style="margin-top:10px"><input type="search" id="find" placeholder="例：正規化、TCP" aria-label="用語をさがす"></p><dl class="terms" id="found"></dl></section></div>`;
   const show = () => {
@@ -116,8 +116,8 @@ function drill() {
   main.innerHTML = `<div class="wrap"><h1>問題</h1>${run ? `<p class="aim">「${esc(run.title)}」が途中です。<button class="btn s main" data-do="resume">続きから</button></p>` : ''}
     <div class="modes"><section><h3>くり返す</h3>${b('review', '今日の復習', Math.min(30, due), true)}${b('weak', '間違えたことのある問題', Math.min(20, weak))}${b('marked', '印を付けた問題', mk)}${b('random', '解いた問題からまぜこぜ', Math.min(10, seen))}</section>
     <section><h3>章を選ぶ</h3><label for="pick">章</label><select id="pick">${CH.map(c => `<option value="${c.id}">${c.id}　${esc(c.t)}（${solved(c.id)}/${chQs(c.id).length}）</option>`).join('')}</select><button class="btn" id="pickq" style="width:100%">この章の問題を解く</button></section>
-    <section><h3>用語カード</h3><p>用語を見て、意味を思い出せるか確かめます。</p><button class="btn" data-do="terms" style="width:100%">${dt ? `復習 ${dt}語` : '新しい用語 10語'}</button></section>
-    <section><h3>時間を計って解く</h3><p>本番と同じ速さで解く練習です。答え合わせは最後にまとめて行います。</p>${ex ? '<a class="btn main" href="#exam" style="width:100%">途中の練習を続ける</a>' : '<div class="row"><button class="btn" data-do="examA">科目A　30問・45分</button><button class="btn" data-do="examB">科目B　10問・50分</button></div><p class="muted" style="margin-top:10px">本番は科目Aが60問90分、科目Bが20問100分です。</p>'}</section></div></div>`;
+    <section><h3>用語カード</h3><button class="btn" data-do="terms" style="width:100%">${dt ? `復習 ${dt}語` : '新しい用語 10語'}</button></section>
+    <section><h3>時間を計って解く</h3><p>1問あたりの時間は本番と同じです。答え合わせは最後に行います。</p>${ex ? '<a class="btn main" href="#exam" style="width:100%">途中の練習を続ける</a>' : '<div class="row"><button class="btn" data-do="examA">科目A　30問・45分</button><button class="btn" data-do="examB">科目B　10問・50分</button></div><p class="muted" style="margin-top:10px">本番は科目Aが60問90分、科目Bが20問100分です。</p>'}</section></div></div>`;
   const nx = CH.find(c => solved(c.id) < chQs(c.id).length); if (nx) $('#pick').value = nx.id;
   $('#pickq').onclick = () => ACT.chq({ dataset: { c: $('#pick').value } });
 }
@@ -177,7 +177,7 @@ function after(q, run, redo, runs) {
   const r = qRec(q), sec = C[q.c].secs[q.s], days = r ? Math.max(0, (r.t + r.S * DAY - Date.now()) / DAY) : 0;
   const code = q.call != null ? '```pseudo run=' + q.call + '\n' + filledCode(q) + '\n```' : /```pseudo run=/.test(q.q) ? q.q.match(/```pseudo run=[\s\S]*?\n```/)[0] : '';
   return `<p class="verdict ${V.ok ? 'yes' : 'no'}" id="verdict" role="status">${V.ok ? '正解' : V.give ? q.ch ? `正解は${LETTER[V.order.indexOf(0)]}` : `正解は${esc(q.ans[0])}` : '不正解'}<small>${V.ok ? redo ? '覚え直せました' : `次は${days < 1 ? '今日か明日' : `約${Math.round(days)}日後`}に出します` : 'この回の最後にもう一度出します'}</small></p>
-    <div class="why">${q.ans ? `<p><b>答え：${esc(q.ans[0])}${esc(q.unit || '')}</b></p>` : ''}${rich(q.x)}</div>
+    ${q.x ? `<div class="why">${q.ans ? `<p><b>答え：${esc(q.ans[0])}${esc(q.unit || '')}</b></p>` : ''}${rich(q.x)}</div>` : ''}
     ${code ? `<details class="more" open><summary>プログラムを動かして確かめる</summary>${rich(code, runs)}</details>` : ''}
     <details class="more"><summary>解説を読み直す：${esc(sec.h)}</summary>${rich(sec.b, runs)}<p><a href="#ch-${q.c}-${q.s + 1}">第${q.c}章を開く</a></p></details>
     <details class="more" ${r?.m ? 'open' : ''}><summary>自分用のメモ</summary><textarea id="memo" placeholder="覚え方、間違えた理由など" aria-label="自分用のメモ">${esc(r?.m || '')}</textarea></details>

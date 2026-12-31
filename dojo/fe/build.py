@@ -83,9 +83,9 @@ for q in questions:
     if q['id'] in seen: errors.append(f"{q['id']}: 番号が重複")
     seen.add(q['id'])
     if not 0 <= q['s'] < nsec[q['c']]: errors.append(f"{q['id']}: 解説の番号が範囲外")
-    if not q['x']: errors.append(f"{q['id']}: 解説がない")
     if 'ans' in q:
         if q['ch']: errors.append(f"{q['id']}: 入力式なのに選択肢がある")
+        if not q['x']: errors.append(f"{q['id']}: 解説がない")
         del q['ch']
     else:
         good = [x for x in q['ch'] if x['ok']]
