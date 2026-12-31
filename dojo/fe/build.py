@@ -1,7 +1,10 @@
 """content/*.md（解説と自作の問題）と past/*.md（公式の公開問題）を site/chapters.json と site/questions.json に変換し、形と答えを確かめる。
-使い方: python3 build.py
+使い方: python3 build.py            全部を作る
+        python3 build.py 2019a      past/2019a.md だけを確かめる（site には書かない）
 """
 import glob, json, os, re, struct, subprocess, sys
+
+ONLY = sys.argv[1] if len(sys.argv) > 1 else ''
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 errors, checks = [], []
@@ -118,8 +121,9 @@ def parse_past(text, notes):
     for line in text.split('\n'):
         if line.startswith('```'): fence = not fence
         if not fence:
-            if m := re.match(r'@p (\d{4})([AB])(\d+)$', line):
-                q = {'id': line[3:], 'y': int(m[1]), 'k': m[2], 'n': int(m[3]), 'q': [], 'ch': []}
+            # 午前問題（M）の年度は、春期が h、秋期が a を付けた文字で表す
+            if m := re.match(r'@p (\d{4})([AB]|[ha]M)(\d+)$', line):
+                q = {'id': line[3:], 'y': m[1] + m[2][0] if m[2][-1] == 'M' else int(m[1]), 'k': m[2][-1], 'n': int(m[3]), 'q': [], 'ch': []}
                 out.append(q); continue
             if q and (m := re.match(rf'([{KANA}]) (.+)$', line)):
                 if m[1] != KANA[len(q['ch'])]: errors.append(f"{q['id']}: 選択肢の順番が違う")
@@ -139,16 +143,20 @@ def parse_past(text, notes):
             if m[1] == 'run': n['call'] = m[2] or ''
             else:
                 call, _, want = m[2].rpartition(' => '); n['chk'].append([m[1], call, want])
+        elif line.startswith('now: '): n['now'] = line[5:]
         elif line.startswith('! '): n['x'].append(line[2:])
         elif line and n: n['x'].append(line)
     for q in out:
+        if len(q['ch']) < 4 or 'r' not in q: errors.append(f"{q['id']}: 選択肢か正解が足りない"); continue
         if 'x' not in q: errors.append(f"{q['id']}: 解説がない"); continue
         q['q'] = re.sub(r'!\[(.*?)\]\((\S+)\)', png_size, '\n'.join(q['q']).strip())
         q['x'] = '\n'.join(q['x'])
         for c in q['ch']: c[0] = re.sub(r'!\[(.*?)\]\((\S+)\)', png_size, c[0])
         if not q['x'] or not q['ch'][q['r']][1]: errors.append(f"{q['id']}: 正解の理由か解説がない")
-        if q['k'] == 'A' and (no := [KANA[i] for i, c in enumerate(q['ch']) if not c[1]]): blank.append(q['id'] + ' ' + ''.join(no))
-        if not 0 <= q['s'] < nsec[q['c']]: errors.append(f"{q['id']}: 解説の番号が範囲外")
+        if q['k'] != 'B' and (no := [KANA[i] for i, c in enumerate(q['ch']) if not c[1]]): blank.append(q['id'] + ' ' + ''.join(no))
+        if not -1 <= q['s'] < nsec[q['c']]: errors.append(f"{q['id']}: 解説の番号が範囲外")  # -1 は、章はあるが当てはまる解説がない問題
+        for t in [q['q'], q['x'], q.get('now', '')] + [x for c in q['ch'] for x in c]:
+            if bad := re.search(r'\{(?!(?:ov|un|da|sq|sp|sb|fr):)[a-z]{2}:|\{(?:ov|un|da|sq|sp|sb|fr):[^{}]*$', t): errors.append(f"{q['id']}: 数式の書き方が違う {bad[0]}")
         if 'call' in q:
             src = re.search(r'```pseudo\n(.*?)\n```', q['q'], re.S)[1]
             names = re.findall(r'【(.*?)】', src)
@@ -161,11 +169,12 @@ def parse_past(text, notes):
 
 
 past, past_checks, used, blank = [], [], set(), []
-for path in sorted(glob.glob(os.path.join(HERE, 'past', '20*.md')), reverse=True):
+newest = lambda p: (os.path.basename(p)[:4], os.path.basename(p)[4] != 'h')
+for path in sorted(glob.glob(os.path.join(HERE, 'past', f'{ONLY or "20"}*.md')), key=newest, reverse=True):
     notes = os.path.join(HERE, 'past', 'notes-' + os.path.basename(path))
     past += parse_past(open(path, encoding='utf-8').read(), open(notes, encoding='utf-8').read())
 for f in os.listdir(os.path.join(HERE, 'site', 'fig')):
-    if f[:-4] not in used: errors.append(f'{f}: 使われていない図')
+    if f[:-4] not in used and f.startswith(ONLY): errors.append(f'{f}: 使われていない図')
 if blank: print('理由のない選択肢:', '、'.join(blank))
 
 
@@ -181,6 +190,12 @@ for c in chapters:
 for q in past + questions: check_tables(q['id'], q['q'], False); check_tables(q['id'], q['x'], False)
 
 
+if ONLY:
+    for e in errors: print('NG', e)
+    print(f'{ONLY}: {len(past)}問、直す所 {len(errors)}件')
+    sys.exit(bool(errors))
+
+
 def dump(name, rows):
     with open(os.path.join(HERE, 'site', name), 'w', encoding='utf-8') as f:
         f.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows) + '\n]\n')
@@ -192,7 +207,7 @@ with open(os.path.join(HERE, 'check', 'checks.json'), 'w', encoding='utf-8') as 
     json.dump(checks, f, ensure_ascii=False, indent=0)
 with open(os.path.join(HERE, 'check', 'past_checks.json'), 'w', encoding='utf-8') as f:
     json.dump(past_checks, f, ensure_ascii=False, indent=0)
-print(f'{len(chapters)}章 公式{len(past)}問 自作{len(questions)}問 用語{sum(len(c["terms"]) for c in chapters)}語 検算{len(checks)}件')
+print(f'{len(chapters)}章 公式{len(past)}問（午前{sum(q["k"] == "M" for q in past)}問） 自作{len(questions)}問 用語{sum(len(c["terms"]) for c in chapters)}語 検算{len(checks)}件')
 code = 0
 for js in ('run_checks.js', 'run_past.js'):
     r = subprocess.run(['node', os.path.join(HERE, 'check', js)], capture_output=True, text=True)

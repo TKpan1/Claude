@@ -1,9 +1,13 @@
-// 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、~下付き~、【空欄】、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）、画像、::: で囲んだ資料
+// 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、~下付き~、【空欄】、数式（下の MATH）、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）、画像、::: で囲んだ資料
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]{1,4})~/g, '<sub>$1</sub>').replace(/【([　a-z]\d?)】/g, (_, n) => `<span class="blank">${n === '　' ? '空欄' : n}</span>`).replace(/⏎/g, '<br>');
-// 画像は細かく切り抜いてあるので、半分の大きさで表示する
+// 数式：{fr:分子//分母} {sp:上付き} {sb:下付き} {ov:上線} {sq:ルート} {un:下線} {da:破線の下線}。内側から順に置き換えるので、入れ子にできる
+const MATH = /\{(ov|un|da|sq|sp|sb|fr):([^{}]*)\}/g;
+const TAG = { ov: 'span class="ov"', un: 'u', da: 'u class="da"', sq: 'span class="sq"', sp: 'sup', sb: 'sub' };
+const math = t => { for (let was; was !== t;) { was = t; t = t.replace(MATH, (_, k, v) => k === 'fr' ? `<span class="fr"><span>${v.split('//')[0]}</span><i>/</i><span>${v.split('//')[1]}</span></span>` : `${k === 'sq' ? '√' : ''}<${TAG[k]}>${v}</${TAG[k].split(' ')[0]}>`); } return t; };
+const inline = t => math(esc(t)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]{1,4})~/g, '<sub>$1</sub>').replace(/【([　a-z]\d?)】/g, (_, n) => `<span class="blank">${n === '　' ? '空欄' : n}</span>`).replace(/⏎/g, '<br>');
+// 画像は細かく切り抜いてあるので、小さくして表示する。午前問題（スキャン）は元の画素が粗いぶん、縮め方を弱くして字の大きさをそろえる
 const IMG = /^!\[(.*)\]\((\S+) (\d+)x(\d+)\)$/;
-const picture = m => `<span class="fig"><img src="fig/${m[2]}.png" alt="${esc(m[1])}" width="${Math.round(m[3] / 2)}" height="${Math.round(m[4] / 2)}"></span>`;
+const picture = m => { const k = /^\d{4}[ha]M/.test(m[2]) ? 0.62 : 0.5; return `<span class="fig"><img src="fig/${m[2]}.png" alt="${esc(m[1])}" width="${Math.round(m[3] * k)}" height="${Math.round(m[4] * k)}"></span>`; };
 
 function figure(kind, arg) {
   if (kind === 'flow') return `<div class="flow">${arg.split('→').map(x => `<span>${inline(x.trim())}</span>`).join('<i aria-label="次に">→</i>')}</div>`;
