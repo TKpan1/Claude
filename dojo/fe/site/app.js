@@ -41,17 +41,18 @@ function addDay(n, ok, sec) { const k = 'day-' + dayKey(), d = store.get(k) || {
 
 // ---- 画面の切り替え ----
 function route() { const h = location.hash.slice(1) || 'home', m = h.match(/^ch-(\d\d)(?:-(\d+))?$/); return m ? { p: 'ch', c: m[1], s: +m[2] || 0 } : { p: h }; }
-const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
+const go = h => { Trail.link(); if (location.hash === '#' + h) render(); else location.hash = h; };
 const PAGES = { home, book, ch: chapter, drill, quiz, cards, exam, lab, log };
 let keyHandler = null, tick = null;
 function render() {
   flush();
   const r = route(), fn = PAGES[r.p] || home;
-  keyHandler = null; clearInterval(tick);
+  keyHandler = null; clearInterval(tick); Trail.set();
   const tab = { ch: 'book', quiz: 'drill', cards: 'drill', exam: 'drill' }[r.p] || (PAGES[r.p] ? r.p : 'home');
   document.querySelectorAll('#nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   fn(r);
 }
+Trail.can = h => h === '#quiz' ? !!store.get('run') : h === '#cards' ? !!T[K?.list[K.i]] : h === '#exam' ? !!(store.get('exam') || result) : true;
 addEventListener('hashchange', () => { render(); if (!route().s) scrollTo(0, 0); });
 addEventListener('keydown', e => { if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest('textarea,select,.runner,input:not([data-key]):not([type=checkbox])')) return; keyHandler?.(e); });
 main.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) ACT[b.dataset.do]?.(b); });
@@ -62,7 +63,7 @@ const ACT = {
   weak: () => startQuiz('苦手な問題', weakQs().slice(0, 20).map(q => q.id)),
   marked: () => startQuiz('印を付けた問題', QS.filter(q => qRec(q)?.b).map(q => q.id)),
   random: () => startQuiz('まぜこぜ10問', shuffle(QS.filter(q => qRec(q)?.t)).slice(0, 10).map(q => q.id)),
-  resume: () => go('quiz'), one: b => startQuiz('1問だけ', [b.dataset.q]),
+  resume: () => { P = null; go('quiz'); }, up: () => backToResult(), one: b => startQuiz('1問だけ', [b.dataset.q]),
   terms: b => startCards(b.dataset.c),
   examA: () => startExam('A', +$('#ey')?.value), examB: () => startExam('B', +$('#ey')?.value),
 };
@@ -136,9 +137,15 @@ function drill() {
 }
 
 // ---- 1問ずつ解く ----
-// V は今の問題の状態。order は表示する順（中身は元の番号）
-let V = null;
-function startQuiz(title, ids) { if (!ids.length) return; store.put('run', { title, ids, i: 0, res: {}, again: [] }); V = null; go('quiz'); }
+// V は表示中の問題の状態。order は表示する順（中身は元の番号）。VS は問題の位置ごとの状態、P は見返している位置。
+// 答えた内容は run.hist に位置ごとに残し、前の問題に戻ったときに同じ形で見せる
+let V = null, VS = {}, P = null, ended = null, UP = null;
+function startQuiz(title, ids) {
+  if (!ids.length) return;
+  UP = route().p === 'quiz' && !store.get('run') ? UP || ended : null; ended = null;
+  store.put('run', { title, ids, i: 0, res: {}, again: [], hist: {} }); VS = {}; P = null; go('quiz');
+}
+function backToResult() { const r = UP; UP = null; if (r) { store.put('run', null); finish(r); scrollTo(0, 0); } }
 const norm = s => s.normalize('NFKC').replace(/[,\s、，]/g, '').replace(/[−ー―–]/g, '-').toLowerCase();
 const rightInput = (q, v) => q.ans.some(a => { const x = norm(a), y = norm(v).replace(q.unit ? norm(q.unit) : '\0', ''); return x === y || (y !== '' && !/^0\d/.test(x) && Number(x) === Number(y)); });
 const plainQ = t => t.replace(/```pseudo run=[^\n]*/g, '```pseudo');
@@ -152,11 +159,13 @@ function choicesHtml(q, order, st) {
 function quiz() {
   const run = store.get('run');
   if (!run) { main.innerHTML = store.mode === 'wait' ? '<p class="wait">記録を読み込んでいます…</p>' : '<div class="wrap"><h1>途中の問題はありません</h1><p class="aim"><a class="btn" href="#drill">問題を選ぶ</a></p></div>'; return; }
-  const list = run.ids.concat(run.again), id = list[run.i], q = Q[id];
-  if (run.i >= list.length || !q) return finish(run);
-  if (V?.id !== id || V.i !== run.i) V = { id, i: run.i, order: q.ch ? orderOf(q) : null, pick: null, done: false, text: '', unsure: false, at: Date.now() };
-  const redo = run.i >= run.ids.length, r = V.done ? V.undo.rec : qRec(q), ch = C[q.c], runs = [];
-  main.innerHTML = `<div class="wrap quiz"><div class="qhead"><b>${esc(run.title)}</b><span>${run.i + 1} / ${list.length}問${redo ? '（もう一度）' : ''}</span><div class="prog"><i style="width:${run.i / list.length * 100}%"></i></div><button class="btn s" id="quit">中断する</button></div>
+  const list = run.ids.concat(run.again), at = P != null && P < run.i ? P : run.i, id = list[at], q = Q[id];
+  if (at >= list.length || !q) return finish(run);
+  if (VS[at]?.id !== id) VS[at] = { id, i: at, order: q.ch ? orderOf(q) : null, pick: null, done: false, text: '', unsure: false, at: Date.now(), ...(run.hist?.[at] && { ...run.hist[at], done: true, shownAt: 0 }) };
+  V = VS[at];
+  if (run.hist?.[at - 1]) Trail.set('前の問題', () => { flush(); P = at - 1; quiz(); scrollTo(0, 0); }); else if (UP && !at) Trail.set('結果に戻る', backToResult); else Trail.set();
+  const redo = at >= run.ids.length, r = V.done ? V.undo.rec : qRec(q), ch = C[q.c], runs = [];
+  main.innerHTML = `<div class="wrap quiz"><div class="qhead"><b>${esc(run.title)}</b><span>${at + 1} / ${list.length}問${redo ? '（もう一度）' : ''}</span><div class="prog"><i style="width:${at / list.length * 100}%"></i></div><button class="btn s" id="quit">中断する</button></div>
     <p class="muted" style="margin:0 0 4px">${[q.y ? nameOf(q) : run.title.startsWith('第') ? '' : `第${q.c}章 ${esc(ch.t)}`, r?.t ? `前に${r.n}回解いて${r.w}回間違い` : ''].filter(Boolean).join('・') || '初めての問題'}</p>
     <div class="qtext">${rich(plainQ(q.q))}</div>${source(q)}
     ${q.ch ? choicesHtml(q, V.order, V) : `<div class="typed"><input id="typed" data-key inputmode="${/^[\d.\-]+$/.test(q.ans[0]) ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" aria-label="答え" value="${esc(V.text)}" ${V.done ? 'disabled' : ''}>${q.unit ? `<b>${esc(q.unit)}</b>` : ''}</div>`}
@@ -182,12 +191,13 @@ function quiz() {
 function judge(q, run, redo, give) {
   const ok = !give && (q.ch ? V.pick === rightOf(q) : rightInput(q, V.text)), g = !ok ? 1 : V.unsure ? 2 : 3, sec = Math.min(300, Math.round((Date.now() - V.at) / 1000));
   if (give) V.pick = null;
-  V.undo = { rec: qRec(q) && structuredClone(qRec(q)), run: structuredClone(run), n: redo ? 0 : 1, ok: ok && !redo ? 1 : 0, sec };
+  V.undo = { rec: qRec(q) && structuredClone(qRec(q)), n: redo ? 0 : 1, ok: ok && !redo ? 1 : 0, sec, redo, pushed: false };
   Object.assign(V, { done: true, ok, give, shownAt: Date.now() });
   if (!redo) setRec('q', q.c, q.id, graded(qRec(q), g));
-  const nx = structuredClone(run); if (!redo) nx.res[q.id] = ok ? 1 : 0; if (!ok && !(redo && run.again.slice(run.i - run.ids.length + 1).includes(q.id))) nx.again.push(q.id);
+  const nx = structuredClone(run); if (!redo) nx.res[q.id] = ok ? 1 : 0; if (!ok && !(redo && run.again.slice(run.i - run.ids.length + 1).includes(q.id))) { nx.again.push(q.id); V.undo.pushed = true; }
+  (nx.hist ||= {})[V.i] = { order: V.order, pick: V.pick, text: V.text, ok, give, undo: V.undo };
   store.put('run', nx); addDay(V.undo.n, V.undo.ok, sec);
-  quiz(); $('#verdict').scrollIntoView({ block: 'nearest' }); $('#next').focus({ preventScroll: true });
+  P = null; quiz(); $('#verdict').scrollIntoView({ block: 'nearest' }); $('#next').focus({ preventScroll: true });
 }
 function after(q, run, redo, runs) {
   const r = qRec(q), sec = C[q.c].secs[q.s], days = r ? Math.max(0, (r.t + r.S * DAY - Date.now()) / DAY) : 0;
@@ -197,22 +207,28 @@ function after(q, run, redo, runs) {
     ${code ? `<details class="more" open><summary>${q.run && /```pseudo[^`]*【/.test(q.q) ? '空欄に正解を入れて動かす' : 'プログラムを動かして確かめる'}</summary>${rich(code, runs)}</details>` : ''}
     <details class="more"><summary>解説を読み直す：${esc(sec.h)}</summary>${rich(sec.b, runs)}<p><a href="#ch-${q.c}-${q.s + 1}">第${q.c}章を開く</a></p></details>
     <details class="more" ${r?.m ? 'open' : ''}><summary>自分用のメモ</summary><textarea id="memo" placeholder="覚え方、間違えた理由など" aria-label="自分用のメモ">${esc(r?.m || '')}</textarea></details>
-    <div class="acts stick"><button class="btn main" id="next">次へ</button><button class="btn" id="mark" aria-pressed="${!!r?.b}">${r?.b ? '印を外す' : '印を付ける'}</button><button class="btn push" id="undo" aria-label="解答を取り消す">取り消す</button></div>`;
+    <div class="acts stick"><button class="btn main" id="next">次へ</button><button class="btn" id="mark" aria-pressed="${!!r?.b}">${r?.b ? '印を外す' : '印を付ける'}</button>${run.hist?.[V.i + 1] ? '' : '<button class="btn push" id="undo" aria-label="この解答を取り消して解き直す">解き直す</button>'}</div>`;
 }
 function bindAfter(q, run) {
-  const next = () => { if (Date.now() - V.shownAt < 350) return; flush(); const r = structuredClone(store.get('run') || run); r.i++; store.put('run', r); V = null; quiz(); scrollTo(0, 0); };
+  const next = () => { if (Date.now() - V.shownAt < 350) return; flush(); const r = structuredClone(store.get('run') || run); if (V.i < r.i) P = V.i + 1; else { r.i++; P = null; store.put('run', r); } quiz(); scrollTo(0, 0); };
   const memo = $('#memo'); $('#next').onclick = next;
-  $('#undo').onclick = () => { flush(); const u = V.undo; setRec('q', q.c, q.id, u.rec); store.put('run', u.run); addDay(-u.n, -u.ok, -u.sec); Object.assign(V, { done: false, pick: null, text: '', at: Date.now() }); quiz(); };
+  // 最後に答えた問題だけを、答える前の状態に戻す。メモと印は残す
+  if ($('#undo')) $('#undo').onclick = () => {
+    flush(); const u = V.undo, r = structuredClone(store.get('run') || run), { m, b } = qRec(q) || {}, rec = { ...u.rec, ...(m && { m }), ...(b && { b }) };
+    setRec('q', q.c, q.id, Object.keys(rec).length ? rec : null); addDay(-u.n, -u.ok, -u.sec);
+    if (!u.redo) delete r.res[q.id]; if (u.pushed) r.again.pop(); delete r.hist[V.i]; r.i = V.i; store.put('run', r); delete VS[V.i]; P = null; quiz(); scrollTo(0, 0);
+  };
   $('#mark').onclick = e => { const r = structuredClone(qRec(q) || {}); r.b = r.b ? 0 : 1; setRec('q', q.c, q.id, r); e.target.textContent = r.b ? '印を外す' : '印を付ける'; e.target.setAttribute('aria-pressed', !!r.b); };
   $('#memo').oninput = soon(() => setRec('q', q.c, q.id, { ...qRec(q), m: memo.value.trim() }));
   keyHandler = e => { if (e.key === 'Enter' && (e.target.id === 'next' || !e.target.closest('button,a,summary'))) { e.preventDefault(); next(); } };
 }
 function finish(run) {
   const ids = [...new Set(run.ids)].filter(id => id in run.res), one = ids.length === 1 && Q[ids[0]], miss = ids.filter(id => !run.res[id]), due = dueQs().length, c = /^第(\d\d)章/.exec(run.title)?.[1], nx = c && CH[CH.indexOf(C[c]) + 1];
-  store.put('run', null); V = null;
+  store.put('run', null); V = null; VS = {}; P = null; ended = run;
+  if (UP) Trail.set('結果に戻る', backToResult); else Trail.set('前の問題', () => { store.put('run', { ...run, i: run.ids.length + run.again.length - 1 }); quiz(); scrollTo(0, 0); });
   main.innerHTML = `<div class="wrap quiz"><p class="muted" style="margin:0">${esc(run.title)}</p><h1>終わりました</h1><p class="big">${ids.length - miss.length}<small style="font-size:.5em"> / ${ids.length}問 正解</small></p>
     ${miss.length ? `<h2 style="margin:22px 0 8px">間違えた問題</h2>${miss.map(missRow).join('')}` : '<p>全問正解です。</p>'}
-    <div class="acts" style="margin-top:24px"><a class="btn main" href="#home">ホームへ</a>${one ? `<a class="btn" href="#ch-${one.c}-${one.s + 1}">第${one.c}章の解説へ</a>` : ''}${nx && !one ? `<a class="btn" href="#ch-${nx.id}">第${nx.id}章を読む</a>` : ''}${due ? `<button class="btn" data-do="review">復習 ${due}問</button>` : ''}</div></div>`;
+    <div class="acts" style="margin-top:24px">${UP ? '<button class="btn main" data-do="up">結果に戻る</button>' : ''}<a class="btn${UP ? '' : ' main'}" href="#home">ホームへ</a>${one ? `<a class="btn" href="#ch-${one.c}-${one.s + 1}">第${one.c}章の解説へ</a>` : ''}${nx && !one ? `<a class="btn" href="#ch-${nx.id}">第${nx.id}章を読む</a>` : ''}${due ? `<button class="btn" data-do="review">復習 ${due}問</button>` : ''}</div></div>`;
   main.focus({ preventScroll: true });
 }
 const headline = q => { const t = (q.y ? nameOf(q) + '　' : '') + q.q.replace(/```[\s\S]*?```/g, '').replace(/^(\||!\[|:::).*$/gm, '').replace(/^次の(プログラム|記述)中の.*$/m, '').replace(/~/g, '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 60) + '…' : t; };
@@ -222,21 +238,25 @@ const missRow = id => { const q = Q[id]; return `<div class="chap"><a href="#ch-
 let K = null;
 function startCards(c) {
   const fresh = c ? TERMS.filter(t => t.c === c) : dueTerms().slice(0, 30);
-  K = { list: (fresh.length ? fresh : TERMS.filter(t => !tRec(t)).slice(0, 10)).map(t => t.id), i: 0, open: false, again: new Set(), title: c ? `第${c}章の用語` : fresh.length ? '用語の復習' : '新しい用語' };
+  K = { list: (fresh.length ? fresh : TERMS.filter(t => !tRec(t)).slice(0, 10)).map(t => t.id), i: 0, open: false, again: new Set(), hist: [], title: c ? `第${c}章の用語` : fresh.length ? '用語の復習' : '新しい用語' };
   if (!K.list.length) K.list = shuffle(TERMS).slice(0, 10).map(t => t.id);
   go('cards');
 }
 function cards() {
   if (!K) return drill();
   const t = T[K.list[K.i]];
-  if (!t) { main.innerHTML = `<div class="wrap quiz"><h1>終わりました</h1><p class="aim">${K.list.length - K.again.size}語を確かめました。</p><div class="acts"><a class="btn main" href="#home">ホームへ</a><a class="btn" href="#drill">問題を選ぶ</a></div></div>`; K = null; return; }
+  if (K.hist.length) Trail.set('前の用語', () => { // 前の用語の評価を取り消して、選び直せるようにする
+    const h = K.hist.pop(), p = T[K.list[--K.i]]; if (h.pushed) { K.again.delete(K.list.length - 1); K.list.pop(); }
+    if (h.set) setRec('t', p.c, p.id, h.rec); K.open = true; K.at = 0; cards();
+  }); else Trail.set();
+  if (!t) { main.innerHTML = `<div class="wrap quiz"><h1>終わりました</h1><p class="aim">${K.list.length - K.again.size}語を確かめました。</p><div class="acts"><a class="btn main" href="#home">ホームへ</a><a class="btn" href="#drill">問題を選ぶ</a></div></div>`; keyHandler = null; return; }
   const flip = prefs().flip, G = [[1, '忘れていた', 'もう一度'], [2, 'あいまい', ''], [3, '思い出せた', ''], [4, 'かんたん', '']], ivl = g => { const s = graded(tRec(t), g).S; return s < 1 ? '今日か明日' : `約${Math.round(s)}日後`; };
   main.innerHTML = `<div class="wrap quiz"><div class="qhead"><b>${esc(K.title)}</b><span>${K.i + 1} / ${K.list.length}語</span><div class="prog"><i style="width:${K.i / K.list.length * 100}%"></i></div><label class="chk" style="font-size:14px"><input type="checkbox" id="flip" ${flip ? 'checked' : ''}>意味から用語を答える</label></div>
     ${flip ? `<p class="def">${esc(t.d)}</p>` : `<div class="term">${esc(t.w)}</div>`}
     ${K.open ? `${flip ? `<div class="term">${esc(t.w)}</div>` : `<p class="def">${esc(t.d)}</p>`}<p><a href="#ch-${t.c}">第${t.c}章 ${esc(C[t.c].t)}</a></p><div class="grades">${G.map(([g, l, n]) => `<button class="btn" data-g="${g}">${l}<small>${n || ivl(g)}</small></button>`).join('')}</div>` : `<div class="acts"><button class="btn main" id="open">${flip ? '用語' : '意味'}を見る</button></div>`}</div>`;
   $('#flip').onchange = e => { store.put('prefs', { ...prefs(), flip: e.target.checked }); K.open = false; cards(); };
   const open = () => { K.open = true; K.at = Date.now(); cards(); main.querySelector('[data-g="3"]').focus({ preventScroll: true }); };
-  const grade = g => { if (Date.now() - K.at < 250) return; if (!K.again.has(K.i)) setRec('t', t.c, t.id, graded(tRec(t), g)); if (g === 1) { K.list.push(t.id); K.again.add(K.list.length - 1); } K.i++; K.open = false; cards(); $('#open')?.focus({ preventScroll: true }); };
+  const grade = g => { if (Date.now() - K.at < 250) return; const set = !K.again.has(K.i); K.hist.push({ set, rec: tRec(t) && structuredClone(tRec(t)), pushed: g === 1 }); if (set) setRec('t', t.c, t.id, graded(tRec(t), g)); if (g === 1) { K.list.push(t.id); K.again.add(K.list.length - 1); } K.i++; K.open = false; cards(); $('#open')?.focus({ preventScroll: true }); };
   if ($('#open')) $('#open').onclick = open;
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
   keyHandler = e => { if (!K.open && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('input')) { e.preventDefault(); open(); } else if (K.open && /^[1-4]$/.test(e.key)) grade(+e.key); };
@@ -252,12 +272,12 @@ function startExam(kind, y) {
     const rest = seenLast(a.filter(q => !ids.includes(q))); ids = ids.concat(rest.slice(0, 30 - ids.length));
   } else { const sec = pool.filter(q => q.c === '17'), alg = pool.filter(q => q.c !== '17'); ids = seenLast(alg).slice(0, 8).concat(seenLast(sec).slice(0, 2)); }
   const min = ids.length * (kind === 'A' ? 1.5 : 5), now = Date.now();
-  store.put('exam', { kind, y: y || 0, ids: ids.map(q => q.id), order: Object.fromEntries(ids.map(q => [q.id, q.ch ? orderOf(q) : 0])), ans: {}, i: 0, start: now, end: now + min * 6e4 });
+  store.put('exam', { kind, y: y || 0, ids: ids.map(q => q.id), order: Object.fromEntries(ids.map(q => [q.id, q.ch ? orderOf(q) : 0])), ans: {}, i: 0, start: now, end: now + min * 6e4 }); result = null;
   go('exam');
 }
 function exam() {
   const x = store.get('exam');
-  if (!x) return drill();
+  if (!x) return result ? examResult() : drill();
   if (Date.now() >= x.end) return gradeExam(x);
   const q = Q[x.ids[x.i]], st = { pick: x.ans[q.id], done: false }, n = x.ids.filter(id => x.ans[id] != null && x.ans[id] !== '').length;
   const save = o => { store.put('exam', { ...store.get('exam'), ...o }); };
@@ -268,6 +288,7 @@ function exam() {
     <div class="grid" aria-label="問題の一覧">${x.ids.map((id, i) => `<button class="${x.ans[id] != null && x.ans[id] !== '' ? 'done ' : ''}${i === x.i ? 'cur' : ''}" data-i="${i}" aria-label="${i + 1}問目${x.ans[id] != null ? '（解答済み）' : ''}">${i + 1}</button>`).join('')}</div></div>`;
   const clock = () => { const s = Math.max(0, Math.round((x.end - Date.now()) / 1000)); $('#clock').textContent = `残り ${Math.floor(s / 60)}:${pad(s % 60)}`; if (!s) { clearInterval(tick); gradeExam(store.get('exam')); } }; clearInterval(tick); tick = setInterval(clock, 1000); clock();
   const move = i => { save({ i }); exam(); scrollTo(0, 0); };
+  if (x.i) Trail.set('前の問題', () => move(x.i - 1)); else Trail.set();
   main.querySelectorAll('.ch').forEach(b => b.onclick = () => { save({ ans: { ...store.get('exam').ans, [q.id]: +b.dataset.k } }); exam(); });
   if ($('#typed')) $('#typed').onchange = e => { save({ ans: { ...store.get('exam').ans, [q.id]: e.target.value.trim() } }); };
   $('#prev').onclick = () => move(x.i - 1); $('#next').onclick = () => move(x.i + 1);
@@ -275,14 +296,18 @@ function exam() {
   $('#end').onclick = () => { const s = $('#sure'), now = Object.values(store.get('exam').ans).filter(v => v !== '').length; s.hidden = false; s.innerHTML = `<p>${now < x.ids.length ? `まだ解いていない問題が${x.ids.length - now}問あります。` : '全部解きました。'}答え合わせをしますか。</p><button class="btn main" id="yes">答え合わせをする</button>`; $('#yes').onclick = () => gradeExam(store.get('exam')); $('#yes').focus(); s.scrollIntoView({ block: 'nearest' }); };
   keyHandler = e => { const b = q.ch && KEYS.includes(e.key) && main.querySelectorAll('.ch')[KEYS.indexOf(e.key)]; if (b) b.click(); else if (e.key === 'ArrowRight' && x.i < x.ids.length - 1) move(x.i + 1); else if (e.key === 'ArrowLeft' && x.i) move(x.i - 1); };
 }
+let result = null;
 function gradeExam(x) {
-  clearInterval(tick); keyHandler = null;
+  clearInterval(tick); keyHandler = null; Trail.set();
   const ok = id => { const q = Q[id], a = x.ans[id]; return a != null && a !== '' && (q.ch ? a === rightOf(q) : rightInput(q, a)); }, good = x.ids.filter(ok), miss = x.ids.filter(id => !ok(id)), sec = Math.round((Math.min(Date.now(), x.end) - x.start) / 1000);
   for (const id of x.ids) setRec('q', Q[id].c, id, graded(qRec(Q[id]), ok(id) ? 3 : 1));
   addDay(x.ids.length, good.length, sec); store.put('ex-' + x.start, { kind: x.kind, y: x.y || 0, n: x.ids.length, ok: good.length, sec }); store.put('exam', null);
+  result = { x, good, miss, sec }; examResult(); scrollTo(0, 0);
+}
+function examResult() {
+  const { x, good, miss, sec } = result;
   main.innerHTML = `<div class="wrap quiz"><p class="muted" style="margin:0">${x.y ? era(x.y) + ' ' : ''}科目${x.kind}の練習</p><h1>答え合わせ</h1><p class="big">${good.length}<small style="font-size:.5em"> / ${x.ids.length}問 正解</small></p><p>かかった時間は${Math.floor(sec / 60)}分${sec % 60}秒です。本番の点数は問題ごとの難しさから計算されるので、この正解数から本番の点数は分かりません。</p>
     ${miss.length ? `<h2 style="margin:22px 0 8px">間違えた問題</h2>${miss.map(missRow).join('')}` : ''}<div class="acts" style="margin-top:24px"><a class="btn main" href="#home">ホームへ</a></div></div>`;
-  scrollTo(0, 0);
 }
 
 // ---- 擬似言語を自由に試す ----
@@ -325,7 +350,7 @@ function log() {
   $('#date').onchange = e => store.put('prefs', { ...prefs(), date: e.target.value });
   const th = $('#theme'); try { th.value = localStorage.getItem('fed-theme') || ''; } catch { }
   th.onchange = () => { const v = th.value; try { v ? localStorage.setItem('fed-theme', v) : localStorage.removeItem('fed-theme'); } catch { } v ? document.documentElement.dataset.theme = v : delete document.documentElement.dataset.theme; };
-  $('#wipe').onclick = () => { const s = $('#sure'); s.hidden = false; s.innerHTML = '<p>解いた記録、メモ、印がすべて消えます。元に戻せません。</p><button class="btn" id="yes">すべて消す</button>'; $('#yes').onclick = () => { for (const k of store.ids('')) if (k !== 'prefs' && k !== 'lab') store.put(k, null); V = K = null; log(); }; };
+  $('#wipe').onclick = () => { const s = $('#sure'); s.hidden = false; s.innerHTML = '<p>解いた記録、メモ、印がすべて消えます。元に戻せません。</p><button class="btn" id="yes">すべて消す</button>'; $('#yes').onclick = () => { for (const k of store.ids('')) if (k !== 'prefs' && k !== 'lab') store.put(k, null); V = K = ended = UP = result = null; VS = {}; log(); }; };
 }
 
 try {

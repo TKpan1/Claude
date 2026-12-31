@@ -88,6 +88,15 @@ const watch = (p, tag) => { p.on('pageerror', e => bad.push(tag + ' エラー ' 
     ok((await p.locator('.step .ttl small').first().textContent()).startsWith('2 /'), `${tag} 矢印キー`);
     good.push(`${tag} ${steps}手を確認、矢印${arrows}本`); await ctx.close();
   });
+  // 戻るボタン：章の中の見出し、章、探す画面
+  jobs.push(async () => {
+    const ctx = await br.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); watch(p, '戻る'); await p.goto(U); await ready(p);
+    const back = async () => { await p.click('#back'); await p.waitForTimeout(150); }, y = () => p.evaluate(() => scrollY), hash = () => p.evaluate(() => location.hash), click = async h => { await p.evaluate(x => document.querySelector(`main a[href="${x}"]`).click(), h); await p.waitForTimeout(150); };
+    ok(await p.isDisabled('#back'), '最初の画面では戻るを押せない'); await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(60); await click('#c05'); await p.evaluate(() => scrollTo(0, 250)); await p.waitForTimeout(60); await click('#c05-s4'); ok(await y() > 400, '見出しへ移る');
+    await back(); ok(await hash() === '#c05' && Math.abs(await y() - 250) < 5, `章の元の位置に戻る ${await y()}`); await back(); ok(await hash() !== '#c05' && Math.abs(await y() - 400) < 5, `最初の画面の元の位置に戻る ${await y()}`);
+    await p.evaluate(() => document.querySelector('.top nav a[href="#find"]').click()); await p.waitForTimeout(100); await p.fill('#q', 'nullptr'); await p.click('.hits a'); await p.waitForTimeout(150); await back(); ok(await p.inputValue('#q') === 'nullptr' && await p.locator('.hits a').count() > 0, '探した結果に戻る');
+    await p.goto('about:blank'); await p.goto(U + '#c07'); await p.waitForSelector('article'); await back(); ok(await p.isDisabled('#back') && await p.$('.hero'), '直接開いた章からは最初の画面へ戻る'); good.push('戻るボタン'); await ctx.close();
+  });
   // 3) 下書きと読んだ印
   jobs.push(async () => {
     const box = { docs: {}, log: [] }, mk = async mode => { const c = await br.newContext({ viewport: { width: 390, height: 800 } }); await cloud(c, box, mode); const p = await c.newPage(); watch(p, '保存'); return [c, p]; };

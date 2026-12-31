@@ -39,7 +39,15 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     await p.fill('#q', w); const t = await p.$$eval('.rows a', a => a.slice(0, 5).map(x => x.getAttribute('href').slice(1))); ok(`検索 ${w} → ${t}`, id ? t.includes(id) : t.length > 0);
   }
   await p.fill('#q', '敷金'); await p.click('.rows a[href="#home-exit"]'); await p.waitForSelector('article#home-exit'); ok('検索から項目へ', await p.evaluate(() => Math.abs(document.getElementById('home-exit').getBoundingClientRect().top - 84) < 30));
-  await p.click('.brand'); await p.waitForSelector('.slip'); ok('最初の画面へ戻る', await p.isVisible('.slip'));
+  // 戻るボタン：検索の結果、同じページの中の項目、最初の画面
+  const back = async () => { await p.click('#back'); await p.waitForTimeout(150); }, y = () => p.evaluate(() => scrollY), hash = () => p.evaluate(() => location.hash);
+  await back(); ok('戻ると検索の結果に戻る', await p.inputValue('#q') === '敷金' && await p.isVisible('.rows a[href="#home-exit"]')); await back(); ok('検索の結果から前の画面に戻る', await p.inputValue('#q') === '' && !(await p.$('.rows a[href="#home-exit"] b mark')));
+  await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.slip'); ok('最初の画面では戻るを押せない', await p.isDisabled('#back')); await p.evaluate(() => scrollTo(0, 300)); await p.waitForTimeout(60); await p.evaluate(() => document.querySelector('.slip a[href="#pay-shaho"]').click()); await p.waitForSelector('#pay-shaho'); await p.waitForTimeout(80); const y1 = await y();
+  const inner = await p.evaluate(() => { const a = [...document.querySelectorAll('main a[href^="#pay-"]')].find(a => a.getAttribute('href') !== '#pay-shaho' && document.getElementById(a.getAttribute('href').slice(1))); if (a) a.click(); return !!a; }); await p.waitForTimeout(100);
+  if (inner) { ok('同じページの別の項目へ', await y() !== y1); await back(); ok(`同じページの元の位置に戻る ${await y()}/${y1}`, await hash() === '#pay-shaho' && Math.abs(await y() - y1) < 5); }
+  await back(); ok(`読んでいた位置に戻る ${await y()}`, await hash() === '#home' && Math.abs(await y() - 300) < 5 && await p.isDisabled('#back'));
+  await p.goto('about:blank'); await p.goto(url + '#calc-net'); await p.waitForSelector('#net-base'); await back(); ok('直接開いた画面からは最初の画面へ戻る', await p.isVisible('.slip'));
+  await p.goto(url + '#home-exit'); await p.click('.brand'); await p.waitForSelector('.slip'); ok('最初の画面へ戻る', await p.isVisible('.slip'));
   for (const i of ITEMS) { await p.goto(url + '#' + i.id); await p.waitForSelector('article#' + i.id); ok('項目 ' + i.id, await p.evaluate(h => { const t = document.getElementById(h).getBoundingClientRect().top; return t >= 60 && t < innerHeight; }, i.id)); }
   const q = await open({ viewport: { width: 390, height: 800 } }); await q.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('x'); } })); await q.goto(url + '#calc-net'); await q.fill('#net-base', '250000'); ok('保存できなくても動く', (await q.innerText('.out')).includes('260,000'));
   await b.close(); server.close(); console.log(`検査 ${n} 件 / 問題 ${bad} 件`); process.exit(bad ? 1 : 0);

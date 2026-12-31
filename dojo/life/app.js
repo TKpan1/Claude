@@ -125,8 +125,10 @@
   }
   addEventListener('hashchange', () => { q.value = ''; route(); });
   /* いま開いているのと同じリンクを押したときは hashchange が起きないので、ここで開き直す */
-  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === (location.hash || '#home')) { e.preventDefault(); q.value = ''; if (shown === 'search') shown = ''; route(); } });
-  q.addEventListener('input', () => { const s = q.value.trim(); if (s) { shown = 'search'; redraw = null; search(s); scrollTo(0, 0); } else if (shown === 'search') route(); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === (location.hash || '#home')) { e.preventDefault(); q.value = ''; Trail.set(); if (shown === 'search') shown = ''; route(); } });
+  q.addEventListener('input', () => { const s = q.value.trim(); if (s) { shown = 'search'; redraw = null; search(s); scrollTo(0, 0); Trail.set('戻る', () => { q.value = ''; Trail.set(); route(); }); } else if (shown === 'search') { Trail.set(); route(); } });
+  /* 検索の結果から項目を開いたあと「戻る」を押すと、同じ言葉の結果に戻る */
+  Trail.save = () => shown === 'search' ? q.value : ''; Trail.restore = s => { if (s) { q.value = s; q.dispatchEvent(new Event('input')); } };
   $('#find').addEventListener('submit', e => { e.preventDefault(); q.blur(); });
   route();
 }
