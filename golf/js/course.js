@@ -55,7 +55,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20, win
 
   const waters = [], bunkers = [];
   let strip = null;
-  if (site === 'river') strip = { side: 1, x: 40 + r() * 6 };
+  if (site === 'river') strip = { side: 1, x: 40 + r() * 6 + Math.max(0, bend / 2) }; // 曲がるホールでは、フェアウェイが川に沈まない所まで離す
   if (site === 'links') strip = { side: -1, x: 44 + r() * 6 + Math.max(0, -bend / 2) };
   if (!range && site !== 'river' && r() < 0.18 + diff * 0.13) {
     if (par === 3) waters.push({ x: pm(6), z: -len * (0.52 + r() * 0.1), rx: 20 + r() * 8, rz: Math.min(16, len * 0.16), rot: pm(0.3) });
@@ -100,13 +100,13 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20, win
     let h = base(x, z);
     for (const b of bunkers) {
       const q = ellipse(b, x, z);
-      if (q < 1.12) h -= b.depth * (1 - smooth(0.35, 1.12, q));
+      if (q < 1.12) h -= b.depth * (1 - smooth(0.35, 1.12, q)) * smooth(1, 1.08, ellipse(green, x, z)); // グリーンの縁は削らない
     }
     for (const w of waters) {
       const q = ellipse(w, x, z);
-      if (q < 1.5) h = lerp(h, w.y - 0.7, 1 - smooth(0.9, 1.5, q));
+      if (q < 1.5) h = lerp(h, w.y - 0.7, 1 - smooth(0.71, 1.22, q));
     }
-    if (strip) h = lerp(h, strip.y - 1.2, smooth(strip.x - 9, strip.x + 3, x * strip.side));
+    if (strip) h = lerp(h, strip.y - 1.2, smooth(strip.x - 6, strip.x + 6, x * strip.side));
     return h;
   };
   const grad = (x, z) => {
@@ -117,8 +117,9 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20, win
   const roughHalf = half + 13, obHalf = half + 42;
   const end = range ? 300 : len;
   const surf = (x, z) => {
-    if (inStrip(x)) return 'water';
-    for (const w of waters) if (ellipse(w, x, z) < 1) return 'water';
+    // 水の中かどうかは、見えている水面と同じく、地面が水面より低いかで決める
+    if (strip && x * strip.side > strip.x - 2 && (x * strip.side > strip.x + 6 || height(x, z) < strip.y)) return 'water';
+    for (const w of waters) if (ellipse(w, x, z) < 1.16 && height(x, z) < w.y) return 'water';
     const g = ellipse(green, x, z);
     if (g < 1) return 'green';
     for (const b of bunkers) if (ellipse(b, x, z) < 1) return 'bunker';
@@ -129,6 +130,10 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20, win
     if (z > 40 || z < -end - 48 || off > obHalf) return 'ob';
     return off < roughHalf ? 'rough' : 'deep';
   };
+
+  // 急な所にカップを切らない。まわり80cmまで見て、4.5%を超えるなら別の場所を探す
+  const steep = p => { let m = 0; for (let i = 0; i < 9; i++) { const a = i * 0.785, d = i ? 0.8 : 0, g = grad(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d); m = Math.max(m, Math.hypot(g.x, g.z)); } return m; };
+  if (steep(pin) > 0.045) { let best = { ...pin }, m = steep(pin); for (let i = 1; i < 40 && m > 0.045; i++) { const a = pa + i * 2.4, q = 0.28 + (i * 0.37 % 1) * 0.36, p = { x: green.x + Math.cos(a) * green.rx * q, z: green.z + Math.sin(a) * green.rz * q }, k = steep(p); if (k < m) { m = k; best = p; } } Object.assign(pin, best); }
 
   const trees = [];
   const dens = site === 'river' ? 0.28 : site === 'links' ? 0.16 : 0.62;

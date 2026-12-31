@@ -52,7 +52,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 #clubs{transition:opacity .15s}.pull #clubs{opacity:0;pointer-events:none}.pull #tip{top:calc(var(--top) + 196px);bottom:auto;left:calc(var(--pad) + 4px);transform:none;width:calc(100% - 156px);text-align:left}
 #say{position:fixed;left:0;right:0;top:31%;text-align:center;pointer-events:none;color:#fff;font:700 clamp(32px,9vw,52px)/1.2 'Zen Kaku Gothic New','Hiragino Sans',sans-serif;letter-spacing:.04em;text-shadow:0 2px 18px rgb(6 22 30/.75),0 0 3px rgb(6 22 30/.45);opacity:0}
 #say.on{animation:say 1.7s ease-out both}#say small{display:block;font-size:16px;line-height:1.5;font-weight:700;letter-spacing:0;margin-top:4px}
-#say.gold{color:#ffeeb8}
+#say.gold{color:#ffeeb8}#say.won{text-shadow:0 2px 3px rgb(6 22 30/.6),0 3px 22px rgb(6 22 30/.8);font:800 min(17vw,calc(86vw / var(--n)),13vh,100px)/1.1 'Shippori Mincho B1','Hiragino Mincho ProN',serif;letter-spacing:.02em}#say.won small{font:700 17px/1.4 'Zen Kaku Gothic New','Hiragino Sans',sans-serif;margin-top:8px}#say.won.on{animation:land 2.6s both}#say.mid{top:17%}#say.low{top:auto;bottom:15%}
+@keyframes land{0%{opacity:0;transform:scale(1.5)}7%{opacity:1;transform:scale(.97)}11%{transform:none}84%{opacity:1}100%{opacity:0}}
 @keyframes say{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 
 /* 弾道データ */

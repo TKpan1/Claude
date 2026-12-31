@@ -23,7 +23,7 @@ const View = (() => {
   let R, scene, cam, scope, sun, hemi, nature, hole, pal, course, ball, trail, blob, mark, golfer, G, flag, dots, petals;
   const uni = { uTime: { value: 0 }, uWind: { value: new T.Vector2() } };
   const camPos = V(0, 3, 8), camAt = V(0, 1, 0); let camSnap = true;
-  const trailPts = [], BALL_R = 0.0214, REACH = { wood: 0.90, iron: 0.74, wedge: 0.65, putt: 0.44 };
+  const trailPts = [], REACH = { wood: 0.90, iron: 0.74, wedge: 0.65, putt: 0.44 };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const lam = (color, o) => new T.MeshLambertMaterial({ color, ...o });
@@ -49,7 +49,11 @@ const View = (() => {
     ['skin1', 'skin2', 'skin3'].forEach(n => img(n)); nature = makeNature(T, img, uni, R); scene.add(nature.dome, nature.grass);
     T.DefaultLoadingManager.onLoad = () => { loaded = true; if (hole) relight(true); if (ready) { ready(); ready = null; } }; // 写真素材がそろってから、映り込み・影・遠くの木の絵を作る
 
-    ball = mesh(new T.SphereGeometry(BALL_R, 28, 20), new T.MeshStandardMaterial({ color: '#f7f7f4', roughness: 0.3, emissive: '#fff', emissiveIntensity: 0.10, bumpMap: dimples(), bumpScale: 1.2 }));
+    ball = mesh(new T.SphereGeometry(BALL_R, 36, 24), new T.MeshStandardMaterial({ color: '#f7f7f4', map: ballSkin(), roughness: 0.3, emissive: '#fff', emissiveIntensity: 0.10, bumpMap: dimples(), bumpScale: 1.2 }));
+    ball.material.onBeforeCompile = s => { // カップの中では、穴の影に入る
+      Object.assign(s.uniforms, cupU); s.vertexShader = 'varying vec3 wq;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwq=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = CUPLIT + 'varying vec3 wq;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 cq=wq-cupC;if(cq.y<0.&&length(cq.xz)<cupR*1.02)outgoingLight*=mix(.62*cupAo(-cq.y),1.,cupSun(cq));\n#include <opaque_fragment>');
+    };
     ball.castShadow = true; scene.add(ball);
     blob = mesh(new T.CircleGeometry(0.034, 18).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#0c2410', transparent: true, opacity: 0.45, depthWrite: false })); scene.add(blob);
     trail = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: '#ff4a2e', transparent: true, opacity: 0.9, toneMapped: false, fog: false, side: T.DoubleSide, depthWrite: false, vertexColors: false }));
@@ -74,8 +78,43 @@ const View = (() => {
 
     resize();
   }
+  // カップの穴。穴の口から日が差す所と、空の光が届く量を計算で出す
+  const cupU = { cupC: { value: V(0, -99, 0) }, sunD: { value: V(0, 1, 0) }, ballP: { value: V(0, -99, 0) } };
+  const CUPLIT = `uniform vec3 cupC,sunD,ballP;const float cupR=${CUP_R.toFixed(4)},ballR=${BALL_R.toFixed(4)};
+    float cupSun(vec3 p){vec2 q=p.xz+sunD.xz/max(sunD.y,.05)*max(-p.y,0.);return 1.-smoothstep(cupR*.96,cupR*1.03,length(q));}
+    float cupAo(float d){return 1./(1.+pow(d/cupR,1.5)*1.15);}\n`;
+  const cupMat = () => {
+    const m = new T.MeshLambertMaterial({ side: T.DoubleSide }); m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, cupU); s.vertexShader = 'varying vec3 p,nn,nv,w;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\np=position;nn=normal;nv=normalMatrix*normal;w=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = CUPLIT + 'varying vec3 p,nn,nv,w;float h1(vec2 v){return fract(sin(dot(v,vec2(12.98,78.23)))*43758.5);}\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(nv),nonPerturbedNormal=normal;').replace('#include <color_fragment>', `
+        float d=max(-p.y,0.),a=atan(p.z,p.x),g=h1(floor(vec2(a*60.,p.y*900.)));vec3 c=vec3(.74,.75,.72)*(1.-.10*step(.93,fract(a*3.8197)))*(1.-.5*smoothstep(.0015,0.,abs(d-.0275)));
+        if(nn.y<.5){c=mix(c,vec3(.115,.075,.042)*(.6+g*.8),1.-smoothstep(.024,.026,d+g*.0015));c=mix(vec3(.10,.17,.045)*(.55+g*.9),c,smoothstep(.003,.008,d+g*.004));}
+        else{float r=length(p.xz);c*=.86;c*=mix(.12,1.,smoothstep(.0118,.013,r));c*=1.-.35*smoothstep(.0012,0.,abs(r-.030));}
+        diffuseColor.rgb=c;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        vec3 b=p-(ballP-cupC);float near=1.-.72*clamp(ballR*ballR/dot(b,b),0.,1.),ao=cupAo(d);reflectedLight.directDiffuse*=cupSun(p);reflectedLight.indirectDiffuse*=ao*(.55+.45*ao)*near;reflectedLight.indirectDiffuse+=diffuseColor.rgb*directionalLights[0].color*.016*ao;`)
+        .replace('#include <opaque_fragment>', 'outgoingLight*=mix(1.,.10,smoothstep(2.2,7.,distance(cameraPosition,w)));\n#include <opaque_fragment>');
+    }; return m;
+  };
+  function digCup() { // 壁の上の縁は、傾いた芝の面に合わせる
+    const g = flag.cup, px = flag.position, N = 40, y = a => hole.height(px.x + Math.cos(a) * CUP_R, px.z + Math.sin(a) * CUP_R) - px.y, p = [], n = [], ix = [], put = (x, yy, z, nx, ny, nz) => { p.push(x, yy, z); n.push(nx, ny, nz); };
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), t = y(a) + 0.0012; for (const v of [t, -0.03, -CUP_D]) put(c * CUP_R, v, s * CUP_R, -c, 0, -s); if (i) { const k = i * 3; for (const j of [0, 1]) ix.push(k + j - 3, k + j, k + j - 2, k + j, k + j + 1, k + j - 2); } }
+    const m = p.length / 3; put(0, -CUP_D, 0, 0, 1, 0); for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; put(Math.cos(a) * CUP_R, -CUP_D, Math.sin(a) * CUP_R, 0, 1, 0); if (i) ix.push(m, m + i, m + i + 1); }
+    g.geometry.dispose(); g.geometry = new T.BufferGeometry(); g.geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.geometry.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.geometry.setIndex(ix);
+    cupU.cupC.value.copy(px); cupU.sunD.value.copy(sun.dir); ring.w = 0;
+  }
+  const ring = { w: 0 };
+  function setRing(fd) { // 遠くでは穴が見えにくいので、縁の白い輪を太らせる。寄ると消える
+    const w = Math.max(0, Math.min(0.035, (fd - 3) * 0.0035)); flag.rim.visible = w > 0; if (Math.abs(w - ring.w) < 0.0008) return; ring.w = w; const p = flag.rim.geometry.attributes.position, N = p.count / 2 - 1;
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); [CUP_R, CUP_R + w].forEach((r, k) => p.setXYZ(i * 2 + k, c * r, hole.height(flag.position.x + c * r, flag.position.z + s * r) - flag.position.y + 0.004, s * r)); } p.needsUpdate = true;
+  }
   let loaded = false, envFor = -1;
   function relight(force) { if (force || envFor !== season) { scene.environment = nature.envMap(); envFor = loaded ? season : -1; } nature.bake([sun, hemi]); }
+  function ballSkin() { // 転がりが見えるように、狙いを合わせる線と印を入れる
+    const c = canvas(1024, 512), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 512);
+    for (const u of [256, 768]) for (let y = 12; y < 190; y++) { const s = Math.sin((y + 0.5) / 512 * Math.PI), w = 7.5 / s; g.fillStyle = '#b3261a'; g.fillRect(u - w / 2, y, w, 1); if (y > 40) for (const e of [-1, 1]) { g.fillStyle = '#2a2f38'; g.fillRect(u + e * 17 / s - 1.3 / s, y, 2.6 / s, 1); } }
+    g.fillStyle = '#20242c'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [u, v] of [[0, 256], [512, 256], [1024, 256]]) { g.font = '700 62px "Barlow Condensed",sans-serif'; g.fillText('5', u, v); }
+    const t = tex(c); t.colorSpace = T.SRGBColorSpace; return t;
+  }
   function dimples() { // ボールのくぼみ
     const c = canvas(512, 256), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 256); for (let j = 0; j < 15; j++) { const v = (j + 0.5) / 15, n = Math.max(3, Math.round(30 * Math.sin(v * Math.PI))); for (let i = 0; i < n; i++) { const w = 7 / Math.sin(v * Math.PI), x = (i + (j % 2) / 2) / n * 512; for (const o of [0, 512, -512]) { g.fillStyle = '#888'; g.beginPath(); g.ellipse(x + o, v * 256, w, 6.6, 0, 0, 7); g.fill(); } } } return new T.CanvasTexture(c);
   }
@@ -90,15 +129,17 @@ const View = (() => {
   }
   function makeFlag() {
     const g = new T.Group();
-    g.pole = mesh(new T.CylinderGeometry(0.016, 0.016, 2.3, 8), lam('#fdfdf6'), 0, 1.15, 0); g.pole.castShadow = true;
+    g.pole = mesh(new T.CylinderGeometry(PIN_R, PIN_R, 2.4, 10), lam('#fdfdf6'), 0, 1.1, 0); g.pole.castShadow = true;
     const fg = new T.PlaneGeometry(0.78, 0.5, 12, 3); g.base = fg.attributes.position.array.slice();
     g.cloth = mesh(fg, lam('#e5301f', { side: T.DoubleSide, emissive: '#6a0f06' })); g.cloth.frustumCulled = false;
     g.up = new T.Group(); g.up.add(g.pole, g.cloth);
-    g.cup = mesh(new T.CircleGeometry(CUP_R, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#10180c', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0, 0.012, 0);
-    g.rim = mesh(new T.RingGeometry(CUP_R, CUP_R + 0.02, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0, 0.012, 0);
+    g.cup = mesh(new T.BufferGeometry(), cupMat()); g.cup.frustumCulled = false; g.cup.receiveShadow = true;
+    const rg = new T.BufferGeometry(), ix = []; for (let i = 0; i < 36; i++) { const k = i * 2; ix.push(k, k + 2, k + 1, k + 2, k + 3, k + 1); } rg.setAttribute('position', new T.BufferAttribute(new Float32Array(37 * 6), 3)); rg.setIndex(ix);
+    g.rim = mesh(rg, new T.MeshBasicMaterial({ color: '#fff', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: T.DoubleSide })); g.rim.frustumCulled = false;
     g.add(g.up, g.cup, g.rim);
     return g;
   }
+  function fade(k) { for (const m of [flag.pole.material, flag.cloth.material]) { m.transparent = k < 1; m.opacity = k; } flag.pole.castShadow = k > 0.5; }
   function waveFlag(t) {
     const w = hole.wind, s = w.s, p = flag.cloth.geometry.attributes.position, b = flag.base;
     const droop = Math.max(0.03, 1.25 * Math.exp(-s * 0.34)), cd = Math.cos(droop), sd = Math.sin(droop), ux = w.x / s, uz = w.z / s;
@@ -130,12 +171,14 @@ const View = (() => {
     course = nature.load(h, sn, pal, d);
     for (const s of [-1, 1]) { const x = s * 3.3, o = mesh(new T.SphereGeometry(0.06, 20, 14), new T.MeshStandardMaterial({ color: season === 5 ? '#f4f4f0' : '#c8321f', roughness: 0.4 }), x, h.height(x, -0.6) + 0.07, -0.6), k = mesh(new T.CylinderGeometry(0.008, 0.008, 0.08, 8), o.material, 0, -0.05, 0); o.castShadow = true; o.add(k); course.add(o); }
     scene.add(course); relight(false);
-    flag.position.set(h.pin.x, h.height(h.pin.x, h.pin.z), h.pin.z);
+    flag.position.set(h.pin.x, h.height(h.pin.x, h.pin.z), h.pin.z); digCup();
     uni.uWind.value.set(h.wind.x, h.wind.z);
     petals.material.color.set(pal.leaf); petals.data.forEach(p => { p.p.y = -99; });
     dots.data = []; trailPts.length = 0; camSnap = true;
   }
-  function setBall(x, y, z) { const v = Math.hypot(x - ball.position.x, z - ball.position.z); ball.position.set(x, y + BALL_R, z); if (v < 3) ball.rotation.x -= v * 9; }
+  function setBall(x, y, z) { const v = Math.hypot(x - ball.position.x, z - ball.position.z); if (v > 1e-5 && v < 1.5) ball.quaternion.premultiply(spinQ.setFromAxisAngle(spinA.set((z - ball.position.z) / v, 0, -(x - ball.position.x) / v), v / BALL_R)); ball.position.set(x, y + BALL_R, z); }
+  let jolt = 0;
+  const spinQ = new T.Quaternion(), spinA = V(0, 0, 0);
   function address(x, z, aim, club) {
     const k = kindOf(club); if (k !== holding) { holding = k; G.setClub(k); }
     golfer.visible = true; const y = hole.height(x, z), d = REACH[k] * golfer.scale.x, fy = hole.height(x - Math.cos(aim) * d, z - Math.sin(aim) * d);
@@ -159,6 +202,25 @@ const View = (() => {
   function camWatch(b) { want.a.set(b.x, b.y, b.z); want.k = 8; }
   function camGreen(low) {
     const p = hole.pin, d = Math.atan2(-p.x, -p.z || 1); want.p.set(p.x + 6.5, hole.height(p.x, p.z) + 2.7, p.z + 8.5); want.a.set(p.x, hole.height(p.x, p.z) + 0.9 - (low && cam.aspect < 1 ? 2.1 : 0), p.z); want.k = 2.6; clear(want.p, 1.2);
+  }
+  // カップに寄る。u は球が来る向き。hi は 0=転がってくるのを低く待つ 〜 1=穴の中をのぞき込む
+  function camCup(u, hi, rev) {
+    const p = flag.position, tall = cam.aspect < 1, D = lerp(rev ? 1.15 : 0.98, 0.36, hi) * (tall ? 1 : 0.82), H = lerp(rev ? 0.42 : 0.46, 0.88, hi) * (tall ? 1 : 0.86), a = rev ? 0.38 : 2.42, c = Math.cos(a), s = Math.sin(a), dx = u.x * c - u.z * s, dz = u.x * s + u.z * c;
+    want.p.set(p.x + dx * D, p.y + H, p.z + dz * D); want.a.set(p.x - u.x * (rev ? 0.12 : 0.04) * (1 - hi), p.y - 0.02 - 0.03 * hi, p.z - u.z * (rev ? 0.12 : 0.04) * (1 - hi)); want.k = hi ? 5 : 4.2; tight = true; zoom = lerp(0.92, 0.66, hi);
+  }
+  function camMiss(u, b, rev) { // 外れたら少し引いて、カップと、行き過ぎていく球の両方を見せる
+    const p = flag.position, dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), D = 0.95 + d * 1.15, a = rev ? 0.38 : 2.42, c = Math.cos(a), s = Math.sin(a), mx = p.x + dx * 0.55, mz = p.z + dz * 0.55;
+    want.p.set(mx + (u.x * c - u.z * s) * D, p.y + 0.6 + d * 0.75, mz + (u.x * s + u.z * c) * D); want.a.set(mx, p.y, mz); want.k = 4; tight = true; zoom = 0.92; clear(want.p, 0.4);
+  }
+  // 決めたあとの表情。カップの側から見上げる
+  function camCheer(k) {
+    const s = golfer.scale.x, b = cheerAt, tall = cam.aspect < 1, D = (tall ? 2.75 : 3.35) - k * 0.25, side = tall ? 0.62 : 0.9, y = golfer.position.y; want.p.set(b.x + b.ux * D * s - b.uz * side, y + 0.95 * s, b.z + b.uz * D * s + b.ux * side); want.a.set(b.x - b.uz * (tall ? 0 : -0.95), y + (tall ? 1.16 : 1.38) * s, b.z + b.ux * (tall ? 0 : -0.95)); want.k = 6; clear(want.p, 0.5);
+  }
+  let tight = false, cheerAt = null, zoom = 1, zoomed = 1;
+  function faceCup(from, club) { // 打った場所で体をカップに向ける
+    const k = kindOf(club), p = hole.pin, dx = p.x - from.x, dz = p.z - from.z, L = Math.hypot(dx, dz) || 1, aim = Math.atan2(dx, -dz), d = REACH[k] * golfer.scale.x; if (k !== holding) { holding = k; G.setClub(k); }
+    const bx = from.x - Math.cos(aim) * d, bz = from.z - Math.sin(aim) * d, r = G.rig.position, s = golfer.scale.x; const h = Math.hypot(sun.dir.x, sun.dir.z), fx = dx / L + sun.dir.x / h * 0.9, fz = dz / L + sun.dir.z / h * 0.9, n = Math.hypot(fx, fz) || 1; cheerAt = { x: bx, z: bz, ux: fx / n, uz: fz / n }; // 顔に日が当たるように、少し太陽の側へ向ける
+    golfer.visible = true; golfer.rotation.set(0, Math.atan2(-fz, fx), 0); const o = V(r.x * s, 0, r.z * s).applyEuler(golfer.rotation); golfer.position.set(bx - o.x, hole.height(bx, bz), bz - o.z);
   }
   function camBack(b) { // カップの向こう側から、ボールまでの線を見る
     const p = hole.pin, dx = p.x - b.x, dz = p.z - b.z, L = Math.hypot(dx, dz) || 1, D = 2.6 + L * 0.25;
@@ -211,13 +273,15 @@ const View = (() => {
   }
   function render(dt, t, scopeBox) {
     uni.uTime.value = t;
+    const z = tight ? zoom : 1; if (camSnap) zoomed = z; if (Math.abs(zoomed - z) > 0.002 || camSnap) { zoomed = lerp(zoomed, z, 1 - Math.exp(-4 * dt)); cam.fov = 2 * Math.atan(Math.tan((cam.aspect < 1 ? 56 : 44) * Math.PI / 360) * zoomed) * 180 / Math.PI; cam.updateProjectionMatrix(); }
     if (camSnap) { camPos.copy(want.p); camAt.copy(want.a); camSnap = false; } else { const k = 1 - Math.exp(-want.k * dt); camPos.lerp(want.p, k); camAt.lerp(want.a, k); }
-    cam.position.copy(camPos); clear(cam.position, 0.35); cam.lookAt(camAt);
+    cam.position.copy(camPos); clear(cam.position, 0.3); if (jolt > 0) { jolt -= dt; cam.position.y -= Math.sin(jolt * 60) * jolt * 0.05; } cam.lookAt(camAt);
     nature.dome.position.copy(cam.position);
-    const focus = golfer.visible ? golfer.position : ball.position; sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sun.dir, 34);
+    const near = tight && cam.position.distanceTo(flag.position) < 2.6, focus = near ? flag.position : golfer.visible ? golfer.position : ball.position, sc = sun.shadow.camera, ext = near ? 1.1 : 4.5; if (sc.right !== ext) { sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); } // カップに寄ったら影も細かく
+    sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sun.dir, 34);
     const bd = cam.position.distanceTo(ball.position); ball.scale.setScalar(Math.max(1, bd / 3.6)); ball.position.y += BALL_R * (ball.scale.x - 1); const gy = hole.height(ball.position.x, ball.position.z);
     blob.position.set(ball.position.x, gy + 0.02, ball.position.z); blob.scale.setScalar(Math.max(1, bd / 3.8)); blob.visible = ball.position.y - gy > 0.12;
-    const fd = cam.position.distanceTo(flag.position); flag.pole.scale.x = flag.pole.scale.z = clamp(fd / 26, 1, 7); flag.up.scale.setScalar(clamp(fd / 85, 1, 2.1));
+    const fd = cam.position.distanceTo(flag.position); flag.pole.scale.x = flag.pole.scale.z = clamp(fd / 14, 1, 13); setRing(fd); cupU.ballP.value.copy(ball.visible ? ball.position : AWAY); flag.up.scale.setScalar(clamp(fd / 85, 1, 2.1));
     waveFlag(t); drift(dt, t); drawTrail();
     R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); nature.detail(cam.position); R.render(scene, cam); info.tri = R.info.render.triangles; const lift = BALL_R * (ball.scale.x - 1);
     if (scopeBox) {
@@ -229,14 +293,14 @@ const View = (() => {
     }
     ball.position.y -= lift;
   }
-  const info = {}, tmp = new T.Vector3();
+  const info = {}, tmp = new T.Vector3(), AWAY = V(0, -99, 0);
   function project(x, y, z) { tmp.set(x, y, z).project(cam); return { x: (tmp.x + 1) / 2 * innerWidth, y: (1 - tmp.y) / 2 * innerHeight, front: tmp.z < 1 }; }
   function setMark(p) {
     mark.visible = !!p; if (!p) return; const y = hole.height(p.x, p.z), d = cam.position.distanceTo(tmp.set(p.x, y, p.z)); mark.position.set(p.x, y + 0.05 + d * 0.002, p.z); const k = p.s || Math.max(0.5, d * 0.021); mark.scale.set(k, 1, k * (p.s ? 1 : 1.9));
   }
   return {
-    init, resize, pace, load, dress, pose, address, setBall, plantTufts: (x, z) => nature.plant(x, z), camAim, camFly, camWatch, camGreen, camBack, camOrbit, snap, free, flow, render, project, setMark, pushTrail, plan: () => nature.plan,
-    clearTrail: () => { trailPts.length = 0; }, hideGolfer: () => { golfer.visible = false; }, showBall: v => { ball.visible = v; if (!v) blob.visible = false; }, showFlag: v => { flag.up.visible = v; },
+    init, resize, pace, load, dress, pose, address, setBall, plantTufts: (x, z) => nature.plant(x, z), camAim, camFly, camWatch, camGreen, camBack, camCup, camMiss, camCheer, faceCup, camOrbit, wide: () => { tight = false; }, jolt: () => { if (!still) jolt = 0.12; }, cheer: (t, big) => G.cheer(t, big), snap, free, flow, render, project, setMark, pushTrail, plan: () => nature.plan,
+    clearTrail: () => { trailPts.length = 0; }, hideGolfer: () => { golfer.visible = false; }, showBall: v => { ball.visible = v; if (!v) blob.visible = false; }, showFlag: v => { flag.up.visible = v; fade(1); }, fadeFlag: k => { fade(k); flag.up.visible = k > 0.01; },
     get cam() { return cam; }, get golferScale() { return golfer.scale.x; }, get rig() { return G; }, get three() { return { R, scene, sun, hemi, nature, info }; },
   };
 })();

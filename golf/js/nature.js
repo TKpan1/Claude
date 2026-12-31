@@ -91,24 +91,27 @@ const makeNature = (T, img, uni, R) => {
     const wide = 95 + Math.abs(h.bend) / 2, near = h.bunkers.filter(b => Math.hypot(b.x - h.green.x, b.z - h.green.z) > 40);
     const xs = [-900, -600, -420, -300, -220, -160, ...lines(-wide, wide, 5, [[0, 20, 0.8], ...near.map(b => [b.x, 8, 1]), ...h.waters.map(w => [w.x, w.rx * 1.5, 1.6]), ...(h.strip ? [[h.strip.x * h.strip.side, 10, 1.5]] : [])]), 160, 220, 300, 420, 600, 900].filter((v, i, a) => !i || v > a[i - 1]);
     const zs = [-h.end - 900, -h.end - 600, -h.end - 400, -h.end - 260, -h.end - 170, ...lines(-h.end - 110, 40, 5, [[-h.len, 23, 0.8], [0, 7, 1], ...near.map(b => [b.z, 10, 1.2]), ...h.waters.map(w => [w.z, w.rz * 1.5, 1.8])]), 70, 120, 220, 400, 700];
-    const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = [], b = { x: -wide, z: -h.end - 90, w: wide * 2, l: h.end + 130 }, n = V();
+    for (const [a, c] of [[xs, h.pin.x], [zs, h.pin.z]]) { const i = a.findIndex(v => v > c - 1.4), j = a.findIndex(v => v > c + 1.4); a.splice(i, j - i, ...Array.from({ length: 14 }, (_, k) => c - 1.3 + k * 0.2)); } // カップのまわりは、球が浮いて見えないように細かく
+    const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = [], lot = [], b = { x: -wide, z: -h.end - 90, w: wide * 2, l: h.end + 130 }, n = V();
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, x = xs[i], z = zs[j], e = 0.4; pos.set([x, h.height(x, z), z], k * 3); n.set(h.height(x - e, z) - h.height(x + e, z), 2 * e, h.height(x, z - e) - h.height(x, z + e)).normalize(); nor.set([n.x, n.y, n.z], k * 3);
-      if (i && j) idx.push(k - nx - 1, k - 1, k - nx, k - nx, k - 1, k);
+      if (i && j) (Math.hypot((x + xs[i - 1]) / 2 - h.pin.x, (z + zs[j - 1]) / 2 - h.pin.z) < 1.9 ? lot : idx).push(k - nx - 1, k - 1, k - nx, k - nx, k - 1, k);
     }
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setIndex(idx);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setIndex(idx.concat(lot)); geo.addGroup(0, idx.length, 0); geo.addGroup(idx.length, lot.length, 1); // 二つ目は、穴の開くカップのまわり
     const P = { deep: pal.deep, rough: pal.rough, fair: pal.fair, fringe: pal.fair, green: pal.green, tee: pal.green, sand: pal.sand, shore: '#8f8258', water: '#5c5a3c' }, gs = 60, gx = h.green.x - gs / 2, gz = h.green.z - gs / 2;
     const make = (w, l, sc, x0, z0, pp, mask) => { const c = canvas(Math.ceil(w * sc), Math.ceil(l * sc)); paint(c.getContext('2d'), h, sc, x0, z0, pp, mask); const t = new T.CanvasTexture(c); if (!mask) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
     const sc = Math.min(6, 4000 / b.l), sl = new T.Vector2(sun.x / sun.y, sun.z / sun.y);
     G = { map: make(b.w, b.l, sc, b.x, b.z, P), mask: make(b.w, b.l, sc / 2, b.x, b.z, MASK, true), gMap: make(gs, gs, 1024 / gs, gx, gz, P), gMask: make(gs, gs, 512 / gs, gx, gz, MASK, true), rt: new T.WebGLRenderTarget(1024, Math.min(4096, Math.ceil(1024 * b.l / b.w)), { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) };
     plan = { c: G.map.image, x: b.x, z: b.z, w: b.w, l: b.l, gc: G.gMap.image, gx, gz, gs, deep: P.deep }; // コース図にも同じ絵を使う
     G.u = { tMask: { value: G.mask }, gMap: { value: G.gMap }, gMask: { value: G.gMask }, tTurf: { value: turf }, tShade: { value: G.rt.texture }, bx: { value: new T.Vector4(b.x, b.z, b.w, b.l) }, gb: { value: new T.Vector4(gx, gz, gs, gs) }, sl: { value: sl }, sunD: { value: sun }, floorC: { value: C(pal.deep).multiplyScalar(0.42).lerp(C('#2a2415'), 0.35) } };
-    const m = new T.MeshLambertMaterial({ map: G.map });
-    m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, G.u);
+    const hook = cup => s => {
+      Object.assign(s.uniforms, G.u, { cupP: { value: new T.Vector3(h.pin.x, h.pin.z, CUP_R) } });
       s.vertexShader = 'varying vec3 wp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;').replace('#include <uv_vertex>', '');
-      s.fragmentShader = 'varying vec3 wp;uniform vec3 floorC;\n' + GVARS + s.fragmentShader.replace('#include <map_pars_fragment>', 'uniform sampler2D map;').replace('#include <map_fragment>', `
+      s.fragmentShader = (cup ? '#define CUP\n' : '') + 'varying vec3 wp;uniform vec3 floorC,cupP;\n' + GVARS + s.fragmentShader.replace('#include <map_pars_fragment>', 'uniform sampler2D map;').replace('#include <map_fragment>', `
         vec3 gV=cameraPosition-wp;float gd=length(gV);gV/=gd;vec2 P=wp.xz;
+        #ifdef CUP
+          float cd=distance(P,cupP.xy);if(cd<cupP.z)discard;
+        #endif
         vec3 t1=texture2D(tTurf,P*.62).rgb,t2=texture2D(tTurf,P.yx*.173+.31).rgb,t3=texture2D(tTurf,P*.0287+.7).rgb;
         vec2 jt=(vec2(t1.b+t2.b,t1.r+t2.g)-1.)*.34;
         vec2 uv=vec2((P.x+jt.x-bx.x)/bx.z,1.-(P.y+jt.y-bx.y)/bx.w),q=vec2((P.x+jt.x*.5-gb.x)/gb.z,1.-(P.y+jt.y*.5-gb.y)/gb.w);
@@ -119,10 +122,18 @@ const makeNature = (T, img, uni, R) => {
         float v=1.+(t1.r-.5)*mix(.7,1.7,rg)+((t2.r-.5)*mix(.35,1.35,rg)+(t3.b-.5)*mix(.45,1.35,rg))*lift+(t4.b-.5)*mix(.5,1.3,rg)*1.5;
         vec3 gc=base*max(v,.1);gc=mix(gc,gc*vec3(1.34,1.10,.80),smoothstep(.45,1.0,t2.g*.45+t3.g*.45+t4.g*.35)*mix(.22,.55,rg));
         gc*=mix(1.,mix(1.10,.74,max(gV.y,0.)),rg);
+        #ifdef CUP
+          float fine=(1.-smoothstep(.7,1.6,cd))*(1.-smoothstep(1.2,3.,gd)); // 寄ったときだけ、刈った芝の粒を見せる
+          vec3 f1=texture2D(tTurf,P*2.9+.17).rgb,f2=texture2D(tTurf,P.yx*6.7+.41).rgb;gc*=1.+fine*((f1.r-.5)*1.1+(f2.g-.5)*1.15);
+          gc*=1.-.30*fine*(1.-smoothstep(cupP.z,cupP.z+.012,cd));
+        #endif
         vec3 sc=base*(1.+(t1.r-.5)*.34+(t2.r-.5)*.16+(t3.b-.5)*.25);
         diffuseColor.rgb=mix(gc,sc,sd);diffuseColor.rgb=mix(diffuseColor.rgb,floorC*(.55+t2.r*.9),wood*.8);
         vec2 gs=vec2(texture2D(tTurf,(P+vec2(.014,0.))*.62).b-t1.b,texture2D(tTurf,(P+vec2(0.,.014))*.62).b-t1.b)*mix(1.1,3.0,rg)*(1.-sd*.6);
         gs+=vec2(texture2D(tTurf,(P+vec2(.05,0.)).yx*.173+.31).b-t2.b,texture2D(tTurf,(P+vec2(0.,.05)).yx*.173+.31).b-t2.b)*mix(.5,3.6,rg)*lift*(1.-sd*.7);
+        #ifdef CUP
+          gs+=vec2(texture2D(tTurf,(P+vec2(.003,0.))*2.9+.17).b-f1.b,texture2D(tTurf,(P+vec2(0.,.003))*2.9+.17).b-f1.b)*2.2*fine;
+        #endif
         vec2 us=vec2((P.x-sl.x*wp.y-bx.x)/bx.z,1.-(P.y-sl.y*wp.y-bx.y)/bx.w);float ins=step(0.,us.x)*step(us.x,1.)*step(0.,us.y)*step(us.y,1.);
         float treeShade=mix(1.,mix(.05,1.,texture2D(tShade,us).r),ins),treeAmb=mix(1.,mix(.62,1.,texture2D(tShade,us,4.).r),ins)*mix(1.,.6,wood);`)
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+mat3(viewMatrix)*vec3(-gs.x,0.,-gs.y));')
@@ -133,7 +144,8 @@ const makeNature = (T, img, uni, R) => {
         #endif
         reflectedLight.indirectDiffuse*=treeAmb;`);
     };
-    const o = new T.Mesh(geo, m); o.receiveShadow = true; return o;
+    const mats = [false, true].map(cup => { const m = new T.MeshLambertMaterial({ map: G.map }); m.onBeforeCompile = hook(cup); m.customProgramCacheKey = () => cup ? 'ground-cup' : 'ground'; return m; });
+    const o = new T.Mesh(geo, mats); o.receiveShadow = true; return o;
   }
 
   // ---- ボールのまわりの草。色は足もとの地面から取り、継ぎ目を見せない ----
@@ -305,7 +317,7 @@ const makeNature = (T, img, uni, R) => {
   // ---- まとめ ----
   let trees = null, course = null;
   function load(h, sn, p, dir) {
-    if (course) { course.removeFromParent(); course.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(kit).some(k => k.wood === o.geometry || k.leaf === o.geometry || (k.low && (k.low.wood === o.geometry || k.low.leaf === o.geometry)))) o.geometry.dispose(); if (o.material && !Object.values(kit).includes(o.material)) o.material.dispose(); }); for (const k of ['map', 'mask', 'gMap', 'gMask', 'rt']) G[k].dispose(); }
+    if (course) { course.removeFromParent(); course.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(kit).some(k => k.wood === o.geometry || k.leaf === o.geometry || (k.low && (k.low.wood === o.geometry || k.low.leaf === o.geometry)))) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (!Object.values(kit).includes(m)) m.dispose(); }); for (const k of ['map', 'mask', 'gMap', 'gMask', 'rt']) G[k].dispose(); }
     hole = h; pal = p; season = sn; sun.copy(dir); S.top.value.set(p.top); S.hor.value.set(p.hor); S.sunC.value.set(p.sun); S.sunD.value.copy(dir); S.sunA.value = Math.atan2(dir.x, dir.z); S.hillC.value.set(p.hill); S.tCloud.value = clouds[p.cloud - 1]; S.cloudK.value = p.cloudK ?? 1; S.snow.value = sn === 5 ? 1 : 0;
     course = new T.Group(); trees = forest(h); course.add(ground(h), trees, water(h)); grass.relink(); return course;
   }

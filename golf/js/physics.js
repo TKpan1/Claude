@@ -78,7 +78,7 @@ const GROUND = { // roll: 転がりの減速 m/s², e: 反発の倍率, mu: 芝�
   tee: { roll: 3.3, e: 0.85, mu: 0.5 }, fairway: { roll: 3.3, e: 0.85, mu: 0.5 }, fringe: { roll: 1.6, e: 0.75, mu: 0.52 }, green: { roll: 0.6, e: 0.62, mu: 0.56 },
   rough: { roll: 4.6, e: 0.62, mu: 0.6 }, deep: { roll: 8, e: 0.4, mu: 0.75 }, bunker: { roll: 14, e: 0.05, mu: 0.9 }, ob: { roll: 5, e: 0.7, mu: 0.55 }, water: { roll: 9, e: 0, mu: 1 },
 };
-const CUP_R = 0.054, CUP_V = 1.63; // 実寸のカップと、真ん中で入る最大速度
+const CUP_R = 0.054, CUP_D = 0.108, BALL_R = 0.02135, PIN_R = 0.0085, LIP = 10; // 実寸のカップ（半径と深さ）、ボール、旗ざお。LIP は縁の芝で勢いが落ちる割合（推定）
 
 // 当たりのずれ e（負=左。画面では横ずれpxから換算する）→ フェースの向き（度）と当たり
 function strike(e, level, p) {
@@ -93,11 +93,11 @@ function stance(hole, x, z, aim) {
 }
 
 class Shot {
-  constructor(hole, from, { club, aim, p, range, power = 1, face = 0, wind = true, lieMul = 1, lieSpin = 1, slope = true }) {
+  constructor(hole, from, { club, aim, p, range, power = 1, face = 0, wind = true, lieMul = 1, lieSpin = 1, slope = true, seed }) {
     this.h = hole; this.x = from.x; this.z = from.z; this.y = hole.height(from.x, from.z);
     this.vx = this.vy = this.vz = 0; this.w = 0; this.axis = 0; this.rho = airDensity(hole.temp);
     this.t = 0; this.club = club; this.wind = wind; this.bounces = 0; this.state = 'air'; this.apex = 0; this.y0 = this.y;
-    this.hit = new Set(); this.land = null; this.safe = { x: from.x, z: from.z }; this.slow = 0;
+    this.hit = new Set(); this.land = null; this.safe = { x: from.x, z: from.z }; this.slow = 0; this.sink = 0; this.hits = []; this.way = []; this.tick = 0; this.pole = !club.putt; this.rnd = seed === undefined ? Math.random : makeRng(seed); // 打つ前に同じ種で先を計算すると、同じ結果になる
     if (club.putt) {
       const v = Math.sqrt(2 * hole.greenDecel * range * p) * Math.sqrt(power), a = aim + face * 0.3 * Math.PI / 180;
       this.vx = Math.sin(a) * v; this.vz = -Math.cos(a) * v; this.state = 'roll'; this.v0 = v; return;
@@ -114,6 +114,7 @@ class Shot {
   get done() { return this.state === 'stop' || this.state === 'holed' || this.state === 'water' || this.state === 'ob'; }
 
   step(dt) {
+    if (this.state === 'holed' && !this.still) { this.t += dt; return this.rim(dt); } // 入ったあと、底で止まるまで
     if (this.done) return;
     this.t += dt;
     const px = this.x, pz = this.z;
@@ -121,7 +122,7 @@ class Shot {
       const hgt = this.y - this.h.height(this.x, this.z), wk = this.wind ? Math.pow(clamp(hgt, 0.5, 40) / 10, 0.16) : 0;
       aero(this, this.rho, this.h.wind.x * wk, this.h.wind.z * wk, dt);
       this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
-      this.apex = Math.max(this.apex, this.y - this.y0);
+      this.apex = Math.max(this.apex, this.y - this.y0); if (++this.tick % 8 === 0) this.way.push([this.x, this.z]);
       if (this.wind) this.trees();
       const g = this.h.height(this.x, this.z);
       if (this.wind && this.y - g < 2.2 && this.nearPin(px, pz) < 0.035 && this.speed > 1.5) {
@@ -130,26 +131,51 @@ class Shot {
       if (this.y <= g) this.touch(g);
       return;
     }
-    const s = this.h.surf(this.x, this.z);
+    const s = this.h.surf(this.x, this.z), v = this.speed;
     if (s === 'water') { this.state = 'water'; return; }
     this.safe = { x: this.x, z: this.z };
-    const gr = this.h.grad(this.x, this.z), v = this.speed;
+    if (Math.hypot(px - this.h.pin.x, pz - this.h.pin.z) < CUP_R + v * dt + 0.004) { this.rim(dt); if (this.state === 'roll' && this.sink >= 0) this.rest(dt); return; }
+    const gr = this.h.grad(this.x, this.z);
     const dec = s === 'green' ? this.h.greenDecel : GROUND[s].roll;
     this.vx -= gr.x * G * 0.714 * dt; this.vz -= gr.z * G * 0.714 * dt;
     const v2 = this.speed, drop = Math.min(v2, dec * dt);
     if (v2 > 0) { this.vx *= (v2 - drop) / v2; this.vz *= (v2 - drop) / v2; }
     this.x += this.vx * dt; this.z += this.vz * dt; this.y = this.h.height(this.x, this.z);
-    const d = this.nearPin(px, pz);
-    if (d < CUP_R) {
-      const q = d / CUP_R;
-      if (v < CUP_V * (1 - q * q) + 0.12) { this.state = 'holed'; this.x = this.h.pin.x; this.z = this.h.pin.z; return; }
-      if (!this.lip) { // 縁をなめて向きが変わる
-        this.lip = true; const side = Math.sign((this.h.pin.x - px) * this.vz - (this.h.pin.z - pz) * this.vx) || 1, a = side * 0.7 * q * Math.min(1, 1.6 / v), c = Math.cos(a), n = Math.sin(a), vx = this.vx;
-        this.vx = (vx * c + this.vz * n) * 0.78; this.vz = (this.vz * c - vx * n) * 0.78;
-      }
-    }
+    this.rest(dt);
+  }
+  rest(dt) {
     this.slow = this.speed < 0.06 ? this.slow + dt : 0;
     if (this.slow > 0.12 || this.t > 45) this.state = this.h.surf(this.x, this.z) === 'ob' ? 'ob' : 'stop';
+  }
+  // カップのまわり。球を大きさのある玉として、縁・壁・底・旗ざおとの当たりを細かい刻みで計算する。
+  // sink は球の下端が芝の面からどれだけ下か（負の値）。球の中心が縁より下がったらカップイン
+  rim(dt) {
+    const p = this.h.pin, n = Math.max(1, Math.ceil(dt * 1500)), ds = dt / n, gr = this.h.grad(p.x, p.z), y0 = this.h.height(p.x, p.z), dec = this.h.greenDecel, R = CUP_R, r = BALL_R;
+    const knock = (k, v) => { if (v > 0.07 && this.hits.length < 60) this.hits.push({ k, v }); };
+    for (let i = 0; i < n; i++) {
+      let dx = this.x - p.x, dz = this.z - p.z, D = Math.hypot(dx, dz) || 1e-6;
+      this.vx -= gr.x * G * 0.714 * ds; this.vz -= gr.z * G * 0.714 * ds;
+      if (D >= R && this.sink >= 0 && this.vy <= 0.02) { const v = this.speed, d = Math.min(v, dec * ds); if (v) { this.vx *= (v - d) / v; this.vz *= (v - d) / v; } this.vy = 0; this.sink = 0; }
+      else this.vy -= G * ds;
+      this.x += this.vx * ds; this.z += this.vz * ds; this.sink += this.vy * ds;
+      dx = this.x - p.x; dz = this.z - p.z; D = Math.hypot(dx, dz) || 1e-6; const ux = dx / D, uz = dz / D, c = this.sink + r, out = this.vx * ux + this.vz * uz;
+      if (D >= R) { if (this.sink < 0) { this.sink = 0; if (this.vy < 0) this.vy *= -0.2; } }
+      else if (c > 0) { // 縁の角に乗っている
+        const q = R - D, L = Math.hypot(q, c);
+        if (L < r) {
+          const a = q / L, b = c / L, vn = -out * a + this.vy * b; this.x -= ux * a * (r - L); this.z -= uz * a * (r - L); this.sink += b * (r - L);
+          if (vn < 0) { const j = (vn < -0.25 ? 1.25 : 1) * vn; this.vx += ux * a * j; this.vz += uz * a * j; this.vy -= b * j; knock('lip', -vn); this.lip = true; }
+          const f = 1 - LIP * ds; this.vx *= f; this.vz *= f; // 縁の芝が沈んで、勢いが落ちる
+        }
+      } else if (D > R - r) { // 筒の内側
+        this.x = p.x + ux * (R - r); this.z = p.z + uz * (R - r); if (out > 0) { this.vx -= ux * out * 1.6; this.vz -= uz * out * 1.6; const v = this.speed, f = v ? Math.max(0, 1 - out * 0.35 / v) : 0; this.vx *= f; this.vz *= f; knock('wall', out); }
+      }
+      if (this.pole && D < r + PIN_R) { const x = r + PIN_R; this.x = p.x + ux * x; this.z = p.z + uz * x; if (out < 0) { this.vx -= ux * out * 1.18; this.vz -= uz * out * 1.18; knock('pin', -out); this.pinHit = true; } }
+      if (this.sink < -CUP_D) { this.sink = -CUP_D; if (this.vy < 0) { knock('floor', -this.vy); this.vy *= this.vy < -0.12 ? -0.58 : 0; this.vx *= 0.92; this.vz *= 0.92; } if (Math.abs(this.vy) < 0.05) { this.vx *= 0.99; this.vz *= 0.99; if (this.speed < 0.02) this.still = true; } }
+      if (this.state !== 'holed' && this.sink + r < 0) { this.state = 'holed'; this.in = this.t; }
+    }
+    if (this.state === 'holed' && this.t - this.in > 1.1) this.still = true;
+    this.y = y0 + gr.x * (this.x - p.x) + gr.z * (this.z - p.z) + this.sink;
   }
   nearPin(px, pz) {
     const dx = this.x - px, dz = this.z - pz, L = dx * dx + dz * dz;
@@ -164,8 +190,8 @@ class Shot {
       const y = this.y - this.h.height(t.x, t.z);
       if (y > t.h || y < t.h * 0.22) continue;
       this.hit.add(t);
-      if (Math.random() < 0.65) {
-        this.vx = this.vx * 0.2 + (Math.random() - 0.5) * 3; this.vz = this.vz * 0.2 + (Math.random() - 0.5) * 3;
+      if (this.rnd() < 0.65) {
+        this.vx = this.vx * 0.2 + (this.rnd() - 0.5) * 3; this.vz = this.vz * 0.2 + (this.rnd() - 0.5) * 3;
         this.vy *= 0.3; this.w *= 0.2; this.treeHit = true;
       }
     }
@@ -174,11 +200,13 @@ class Shot {
     this.y = g;
     const s = this.h.surf(this.x, this.z), q = GROUND[s];
     if (!this.land) this.land = { x: this.x, z: this.z, s };
-    if (s === 'water') { this.state = 'water'; return; }
+    if (s === 'water') { // 水の手前で、最後に陸の上にいた所を覚える
+      for (let i = this.way.length - 1; i >= 0; i--) { const [x, z] = this.way[i], k = this.h.surf(x, z); if (k !== 'water' && k !== 'ob') { this.safe = { x, z }; break; } } this.state = 'water'; return;
+    }
     this.safe = { x: this.x, z: this.z };
-    if (this.nearPin(this.x, this.z) < CUP_R && this.speed < 6) { this.state = 'holed'; this.x = this.h.pin.x; this.z = this.h.pin.z; return; }
+    if (this.nearPin(this.x, this.z) < CUP_R && this.speed < 6) { this.vx *= 0.15; this.vz *= 0.15; this.vy = Math.max(this.vy, -2.6); this.sink = -BALL_R - 0.001; this.state = 'holed'; this.in = this.t; this.hits.push({ k: this.pole ? 'pin' : 'wall', v: 1.4 }); return; } // 直接飛び込んだ
     const gr = this.h.grad(this.x, this.z), v = Math.hypot(this.vx, this.vy, this.vz), hs = this.speed || 1e-6;
-    const ang = Math.atan2(-this.vy, hs) * 180 / Math.PI, dent = Math.tan(clamp(15.4 * (v / 18.6) * (ang / 44.4), 0, 27) * Math.PI / 180) * (s === 'green' || s === 'fringe' ? 1.35 : 0.85);
+    const ang = Math.atan2(-this.vy, hs) * 180 / Math.PI, soft = s === 'green' || s === 'fringe', dent = Math.tan(clamp(15.4 * (v / 18.6) * Math.pow(Math.max(0, ang) / 44.4, soft ? 0.5 : 1), 0, 27) * Math.PI / 180) * (soft ? 1.7 : 0.85); // グリーンは低い角度の球も受け止める（追い風4mの7番で、転がりは13Yほど。推定）
     let nx = -gr.x - this.vx / hs * dent, ny = 1, nz = -gr.z - this.vz / hs * dent; const n = Math.hypot(nx, ny, nz); nx /= n; ny /= n; nz /= n;
     const vn = -(this.vx * nx + this.vy * ny + this.vz * nz); if (vn <= 0) { this.state = 'roll'; this.vy = 0; return; }
     let tx = this.vx + nx * vn, ty = this.vy + ny * vn, tz = this.vz + nz * vn; const vt = Math.hypot(tx, ty, tz) || 1e-6; tx /= vt; ty /= vt; tz /= vt;

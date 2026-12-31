@@ -120,15 +120,16 @@ const makeGolferRig = (T, img) => {
     const hq = tilt(o.gaze ?? lerp(0.98, 0.1, smooth(0.35, 1.2, o.hd)), o.sb * 0.35, o.hd); chain('neck01', 'spine01', rq.spine01.clone().slerp(hq, 0.45)); chain('head', 'neck01', hq);
     // 手。クラブの向きに合わせて握り、左腕が届く所まで寄せる
     const f = V().crossVectors(d, t).negate(); // フェースの向き（構えで目標方向）
+    const free = o.rh && V(...o.rh); // 右手をクラブから離して、手首をここへ持っていく
     const [cl, al, nl, cr, ar, nr] = F.grip, ql = turn(al, nl, d, f.clone().negate().applyAxisAngle(d, tw.L)), qr = turn(ar, nr, d, f.clone().applyAxisAngle(d, tw.R)), GAP = 0.055;
-    const wl0 = at('wrist.L').clone().sub(cl).applyQuaternion(ql), wr0 = at('wrist.R').clone().sub(cr).applyQuaternion(qr).addScaledVector(d, GAP);
+    const wl0 = at('wrist.L').clone().sub(cl).applyQuaternion(ql), wr0 = at('wrist.R').clone().sub(cr).applyQuaternion(qr).addScaledVector(d, GAP); if (free) wr0.copy(free).sub(G);
     for (const s of ['L', 'R']) { // 肩甲骨は腕を上げる・伸ばす側へ少し動く
       const q = rq.spine01.clone(), c = 'clavicle.' + s; chain(c, 'spine01', q); const sh = at('upperarm01.' + s).clone().sub(at(c)).applyQuaternion(q), w = (s === 'L' ? wl0 : wr0).clone().add(G).sub(pos[c]).normalize(), u = sh.clone().normalize(), ax = V().crossVectors(u, w), a = Math.asin(clamp(ax.length(), 0, 1)); if (a > 0.01) q.premultiply(Q().setFromAxisAngle(ax.normalize(), a * (s === 'R' ? 0.42 : 0.26))); chain(c, 'spine01', q); chain('upperarm01.' + s, c, Q());
     }
-    const R = (L.ua + L.la) * 0.988; for (let i = 0; i < 6; i++) for (const [s, w] of [['L', wl0], ['R', wr0]]) { const v = G.clone().add(w).sub(pos['upperarm01.' + s]), n = v.length(); if (n > R) G.addScaledVector(v, -(n - R) / n); }
-    for (const [s, w, qh, side] of [['L', wl0, ql, -1], ['R', wr0, qr, 1]]) {
-      const A = pos['upperarm01.' + s], C = G.clone().add(w), pole = V(-0.35, -1, side * 0.35).lerp(V(0, 0, side).applyQuaternion(rq.spine01).add(V(0, -0.6, 0)), 0.45), { e, p } = limb(A, C, L.ua, L.la, pole), p0 = bend('upperarm01.' + s, 'lowerarm01.' + s, 'wrist.' + s);
-      const u0 = at('lowerarm01.' + s).clone().sub(at('upperarm01.' + s)), l0 = at('wrist.' + s).clone().sub(at('lowerarm01.' + s)), u1 = e.clone().sub(A), l1 = C.clone().sub(e);
+    const R = (L.ua + L.la) * 0.988; for (let i = 0; i < 6; i++) for (const [s, w] of free ? [['L', wl0]] : [['L', wl0], ['R', wr0]]) { const v = G.clone().add(w).sub(pos['upperarm01.' + s]), n = v.length(); if (n > R) G.addScaledVector(v, -(n - R) / n); }
+    for (let [s, w, qh, side] of [['L', wl0, ql, -1], ['R', wr0, qr, 1]]) {
+      const own = free && side > 0, A = pos['upperarm01.' + s], C = own ? free.clone() : G.clone().add(w); if (own) { const v = C.clone().sub(A), n = v.length(); if (n > R) C.copy(A).addScaledVector(v, R / n); } const pole = own ? V(...o.elbow) : V(-0.35, -1, side * 0.35).lerp(V(0, 0, side).applyQuaternion(rq.spine01).add(V(0, -0.6, 0)), 0.45), { e, p } = limb(A, C, L.ua, L.la, pole), p0 = bend('upperarm01.' + s, 'lowerarm01.' + s, 'wrist.' + s);
+      const u0 = at('lowerarm01.' + s).clone().sub(at('upperarm01.' + s)), l0 = at('wrist.' + s).clone().sub(at('lowerarm01.' + s)), u1 = e.clone().sub(A), l1 = C.clone().sub(e); if (own) qh = turn(F.hand[1], ar, l1, V(...o.thumb));
       const qu = turn(u0, p0, u1, p), q1 = turn(l0, p0, l1, p), fit = Q().setFromUnitVectors(l0.clone().applyQuaternion(qh).normalize(), l1.clone().normalize()).multiply(qh);
       const sw = Q().setFromUnitVectors(u0.clone().applyQuaternion(rq.spine01).normalize(), u1.clone().normalize()).multiply(rq.spine01);
       put('upperarm01.' + s, A, sw.clone().slerp(qu, 0.45)); put('upperarm02.' + s, at('upperarm02.' + s).clone().sub(at('upperarm01.' + s)).applyQuaternion(qu).add(A), sw.slerp(qu, 0.85));
@@ -155,7 +156,18 @@ const makeGolferRig = (T, img) => {
     const P = s > 0 || down ? keysD : keysB, x = s > 0 || down ? s : -s, A = P === keysB ? P.map(k => ({ ...k, at: -k.at })) : P; let i = 0; while (i < A.length - 2 && x > A[i + 1].at) i++;
     const u = clamp((x - A[i].at) / (A[i + 1].at - A[i].at), 0, 1), o = {}; for (const n of NUM) o[n] = lp3(A, i, u, k => k[n]); apply(lp3(A, i, u, k => k.H), lp3(A, i, u, k => k.d), lp3(A, i, u, k => k.t), o);
   }
+  // ---- 決めたあとの喜び。左手にクラブを提げて、右の拳を握る。t は秒、big は拳を突き上げる ----
+  const UP = { hip: 0, sh: 0.05, lp: 0.05, ls: 0.06, sb: 0, px: -0.075, py: -0.008, pz: 0, heel: 0, hd: 0, lk: 0, gaze: 0.06 }, HIT = { ...UP, hip: 0.10, sh: 0.26, lp: 0.20, ls: 0.30, px: -0.115, py: -0.045, gaze: 0.16 };
+  const PUMP = [ // at, 右手首, ひじの向き, 親指の向き, 体の沈み（0=立つ 1=力をこめる）
+    [0, [0.10, 0.88, 0.30], [-1, -0.5, 0.3], [1, 0, -0.2], 0], [0.24, [0.36, 1.02, 0.27], [-0.4, -1, 0.5], [1, 0.5, 0], 0.25], [0.42, [0.25, 1.52, 0.36], [0.2, -1, 0.7], [1, 0.15, 0.25], 0.2], [0.58, [0.27, 1.24, 0.40], [-0.5, -1, 0.8], [1, 0.1, 0.3], 1], [0.86, [0.26, 1.36, 0.38], [-0.3, -1, 0.8], [1, 0.1, 0.3], 0.6], [1.0, [0.27, 1.25, 0.40], [-0.5, -1, 0.8], [1, 0.1, 0.3], 1], [1.7, [0.26, 1.28, 0.39], [-0.4, -1, 0.8], [1, 0.1, 0.3], 0.6], [2.6, [0.20, 1.02, 0.33], [-0.8, -1, 0.3], [1, 0.6, 0], 0.1]];
+  const RAISE = [[0, [0.10, 0.88, 0.30], [-1, -0.5, 0.3], [1, 0, -0.2], 0], [0.22, [0.34, 1.06, 0.26], [-0.4, -1, 0.5], [-0.2, 1, 0], 0.7], [0.5, [0.10, 1.96, 0.24], [0.5, -0.2, 1], [-1, 0, -0.2], 0], [0.72, [0.14, 1.88, 0.25], [0.5, -0.2, 1], [-1, 0, -0.2], 0.12], [0.95, [0.10, 1.97, 0.24], [0.5, -0.2, 1], [-1, 0, -0.2], 0], [1.9, [0.12, 1.94, 0.25], [0.5, -0.2, 1], [-1, 0, -0.2], 0.05], [2.8, [0.28, 1.26, 0.27], [-0.5, -1, 0.35], [-0.6, 1, 0], 0.3]];
+  function cheer(t, big) {
+    const K = big ? RAISE : PUMP, i = Math.max(0, K.findIndex((k, j) => j === K.length - 1 || t < K[j + 1][0])), a = K[i], b = K[Math.min(i + 1, K.length - 1)], u = b === a ? 0 : smooth(0, 1, clamp((t - a[0]) / (b[0] - a[0]), 0, 1)), mix = (p, q) => p.map((v, j) => lerp(v, q[j], u)), k = lerp(a[4], b[4], u), o = {};
+    for (const n in UP) o[n] = lerp(UP[n], HIT[n], k); if (big) { const r = smooth(0.25, 0.5, t) * (1 - smooth(2, 2.8, t)); o.gaze -= r * 0.22; o.ls -= r * 0.10; o.sb -= r * 0.05; } o.py += Math.sin(Math.max(0, t) * 2.2) * 0.002;
+    const s = J[B['upperarm01.R']].y / 1.45; o.rh = mix(a[1], b[1]).map(v => v * s); o.elbow = mix(a[2], b[2]); o.thumb = mix(a[3], b[3]);
+    const H = [0.13 * s, 0.80 * s - k * 0.03, -0.31 * s], dy = clamp((H[1] - 0.05) / shaft, 0, 0.96), h = Math.sqrt(1 - dy * dy); apply(H, [h * 0.94, -dy, -h * 0.34], [-0.34, 0, -0.94], o);
+  }
   form(2); setClub('iron');
   const wrists = () => ['L', 'R'].map(s => { const d = V().subVectors(bones[B['wrist.' + s]].position, bones[B['lowerarm01.' + s]].position).normalize(), g = F.grip[s === 'L' ? 0 : 3], q = bones[B['wrist.' + s]].quaternion, h = (s === 'L' ? F.hand[0] : F.hand[1]).clone().applyQuaternion(q); return Math.round(d.angleTo(h) * 57.3); }); // 手首の折れ角（検証用）
-  return { root, rig, m, form, setClub, pose, club, bones, body, wrists, tw };
+  return { root, rig, m, form, setClub, pose, cheer, club, bones, body, wrists, tw };
 };
