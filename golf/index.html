@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>人生五ホール</title>
+<meta name="claude:search" content="人生五ホール：五ホールの結果で次の進路が決まる、ひとり用の3Dゴルフ人生シミュレーション。10歳の河川敷から65歳まで、空気抵抗・スピン・風・傾斜まで計算する弾道で一打ずつ回り、芯・飛距離・読みを伸ばして12の結末を集める。打つたびに初速やスピン量などの弾道データが出る。golf life simulation, single player.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="ゴルフコースの3D画面"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+
+<header id="top" hidden>
+  <div id="board"></div>
+  <button id="menu" aria-label="メニュー"><i></i><i></i><i></i></button>
+</header>
+<div id="info" hidden><b id="dist"></b><div id="lie"></div></div>
+<figure id="scope" hidden><div></div><figcaption><span id="windtext">旗</span></figcaption></figure>
+<div id="data" hidden></div>
+<div id="say" aria-live="polite"></div>
+<div id="clubs" hidden>
+  <button id="prev" aria-label="長いクラブ">◀</button>
+  <div><b id="club"></b><span id="reach"></span></div>
+  <button id="next" aria-label="短いクラブ">▶</button>
+</div>
+<p id="tip" hidden></p>
+
+<main id="title">
+  <h1>人生五ホール</h1>
+  <div class="start">
+    <p>五ホールの結果で、次の進路が決まる。<br>十歳の河川敷から、六十五歳まで。</p>
+    <button id="cont" class="go" hidden></button>
+    <button id="new" class="go">はじめる</button>
+    <button id="book">これまでの人生</button>
+  </div>
+</main>
+<section id="card" hidden></section>
+<p id="fail" hidden></p>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/course.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/career.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
