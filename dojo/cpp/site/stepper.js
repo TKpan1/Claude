@@ -50,7 +50,7 @@ const Mem = {
   html(st, old, before) {
     const top = st.s.length - 1, gone = (before?.h || []).filter(h => !st.h.some(x => x.m === h.m)).map(h => h.m);
     const stack = st.s.map((f, i) => `<div class="fr${i === top ? ' on' : ''}"><b>${esc(f.f)}${i === top ? ' <small>実行中</small>' : ''}</b>${f.v.map(([a, t, n]) =>
-      `<div class="v"><span class="nm">${esc(a)}<small>${esc(t)}</small></span><span>${this.node(n, i + f.f + '/' + a, old)}</span></div>`).join('') || '<div class="v"><span class="none">変数はまだありません</span></div>'}</div>`).join('');
+      `<div class="v"><span class="nm">${esc(a)}<small>${esc(t)}</small></span><span>${this.node(n, i + f.f + '/' + a, old)}</span></div>`).join('') || '<div class="v"><span class="none">変数はありません</span></div>'}</div>`).join('');
     const heap = st.h.map(h => `<div class="hp"${h.i ? ` data-i="${h.i}"` : ''}><b>${h.m} ${esc(h.t)}</b>${h.v ? `<div class="one">${this.node(h.v, h.m, old)}</div>` :
       `<div class="cells">${this.cells(h.e, h.m, old)}${'<span class="free">空き</span>'.repeat(h.free || 0)}</div>`}</div>`).join('');
     return { stack: stack || '<p class="none">動いている関数はありません</p>', heap: (gone.length ? `<p class="gone">${gone.join('と')}を返しました</p>` : '') + (heap || (gone.length ? '' : '<p class="none">何もありません</p>')) };
@@ -112,4 +112,6 @@ function stepper(block, steps, start = 0) {
   let w = 0; const ro = new ResizeObserver(() => { if (mem.clientWidth !== w) { w = mem.clientWidth; mem.style.minHeight = ''; room(); follow(); } fit(); }); ro.observe(mem);
   go(start); return el;
 }
-const rich = s => esc(s).replace(/`([^`]+)`/g, (_, c) => `<code>${paint(c.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k])))}</code>`).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+// コンパイラの指定や、エラーの英文は色分けしない
+const PLAIN = /^-[-\w]|\b(expected|declared|member of|matching function|reference to|constraints|main\.cpp|Segmentation)\b/;
+const rich = s => esc(s).replace(/`([^`]+)`/g, (_, c) => `<code${c.length < 17 ? ' class="nw"' : ''}>${(PLAIN.test(c) ? esc : paint)(c.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k])))}</code>`).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');

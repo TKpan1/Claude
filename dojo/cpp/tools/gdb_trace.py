@@ -13,6 +13,7 @@ heap_type = {}   # 番地 -> 型（一度分かったら覚えておく）
 heap_count = {}  # 番地 -> 要素数（vector の置き場所）
 heap_no = {}     # 番地 -> 表示用の番号
 alias = {}       # 番地 -> 確保した場所の先頭（shared_ptr は管理情報と一緒に確保するため、ずれる）
+shared = {}      # shared_ptr で持つ物の番地 -> 確保した場所の先頭。どの変数からもたどれなくなっても、持ち主がいる間は残っている
 
 def live():
     n = int(gdb.parse_and_eval('dojo_live_n'))
@@ -57,7 +58,7 @@ def show(v, alive):
         q = int(v['_M_ptr']); cnt = v['_M_refcount']['_M_pi']; use = int(cnt['_M_use_count']) if int(cnt) else 0
         base = next((a for a, s in alive.items() if a <= q < a + s), None)
         if base is not None and use:
-            heap_type.setdefault(q, dyn(q, t.template_argument(0).strip_typedefs())); alias[q] = base
+            heap_type.setdefault(q, dyn(q, t.template_argument(0).strip_typedefs())); alias[q] = shared[q] = base
         return {**o, 'k': 'sptr' if 'shared' in n[:12] else 'wptr', 'p': q, 'n': use}
     if n.startswith('std::vector<'):
         im = v['_M_impl']; s, f, e = int(im['_M_start']), int(im['_M_finish']), int(im['_M_end_of_storage'])
@@ -121,6 +122,9 @@ def frame_vars(f, cur, top, alive):
 def snap():
     alias.clear()
     alive = live(); frames = []; top = True
+    for q, base in shared.items():
+        # 管理情報の2つ目（8バイト目から）が、持ち主の人数
+        if base in alive and int(gdb.Value(base + 8).cast(gdb.lookup_type('int').pointer()).dereference()) > 0: alias[q] = base
     for f in iter_frames(gdb.selected_frame()):
         if ours(f):
             ln = f.find_sal().line

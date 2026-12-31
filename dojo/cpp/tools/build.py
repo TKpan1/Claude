@@ -5,8 +5,11 @@
   cpp trace   1行ずつの記録を gdb で取る。行末の //@ はその行の説明
   cpp error   コンパイルエラーになること     cpp warn  警告が出ること
   cpp ub      検査付きで動かすと、間違いが報告されること
+  cpp file=名前  続けて並べたファイルを一緒にコンパイルして動かす。出力は最後のファイルの後の ```out
+  付け足し: in=3,20 入力する文字（, は改行、_ は空白）  full エラーの表示を全部載せ、行の番号も付ける
 行頭の印: //?? 期待する表示（正規表現）  //= その表示の日本語の意味  //~ main の中に足す隠し行  //^ main の外に足す隠し行
 行末の //@ は、trace 以外のコードでも使える。画面では、その行の横（狭い画面では下）に説明が並ぶ
+見出し: ## 見出し  ## +見出し（最初は飛ばしてよい所）
 章の印: @why 導入（章の初めに出る）  @sum 要点（本文の後に出る）  @lang @terms @task @hint @answer @trap
 """
 import concurrent.futures as cf, glob, hashlib, json, os, re, subprocess, sys
@@ -15,9 +18,10 @@ WORK = os.environ.get('WORK', '/tmp/dojo-cpp'); os.makedirs(WORK, exist_ok=True)
 HEAD = ''.join(f'#include <{h}>\n' for h in ['algorithm', 'iostream', 'map', 'memory', 'string', 'utility', 'vector'])
 STD = ['-std=c++20', '-Wall', '-Wextra']
 jobs, errors = [], []
+LEFT = ('leak', 'cycle')   # 返し忘れが起きることを見せる図
 
-def sh(cmd, env=None, t=60):
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, env={**os.environ, **(env or {})}, errors='replace')
+def sh(cmd, env=None, t=60, stdin=None, cwd=None):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, input=stdin or '', cwd=cwd, env={**os.environ, **(env or {})}, errors='replace')
     return r.returncode, r.stdout, r.stderr
 
 def split_code(raw):
@@ -46,13 +50,15 @@ def shown(text, want):
 
 def verify(where, kind, src, want, out, tid, block=None):
     block = {} if block is None else block
-    k = kind[0]; base = f'{WORK}/{hashlib.sha1((" ".join(kind) + src).encode()).hexdigest()[:12]}'
+    k = kind[0]; base = f'{WORK}/{hashlib.sha1((" ".join(kind) + str(src)).encode()).hexdigest()[:12]}'
+    if k.startswith('file='): return files(where, src, out, base)
     cpp = base + '.cpp'; open(cpp, 'w').write(src)
     def bad(msg): errors.append(f'{where} [{k}] {msg}')
     if k == 'error':
         rc, _, e = sh(['g++', *STD, '-fsyntax-only', cpp])
         if rc == 0: bad('コンパイルが通ってしまう')
         elif not re.search(want or '$^', e): bad(f'別の理由のエラー: {e[:400]}')
+        elif 'full' in kind: block['m'] = '\n'.join(l.rstrip() for l in e.replace(cpp, 'main.cpp').rstrip().split('\n')); block['ln'] = 1
         else: block['m'] = shown(e, want)
     elif k == 'warn':
         rc, _, e = sh(['g++', *STD, '-O1', '-c', cpp, '-o', base + '.o'])
@@ -70,15 +76,24 @@ def verify(where, kind, src, want, out, tid, block=None):
             exe = base + '.' + cc
             rc, _, e = sh([cc, *STD, cpp, '-o', exe])
             if rc or e: bad(f'{cc}: エラーか警告: {e[:500]}'); continue
-            rc, o, e = sh([exe])
+            rc, o, e = sh([exe], stdin=block.get('i'))
             if rc or e: bad(f'{cc}: 実行に失敗 {rc} {e[:200]}')
             if out is not None and o != out: bad(f'{cc}: 出力が違う\n--- 本文\n{out}--- 実際\n{o}')
         sh(['g++', *STD, '-g', '-fsanitize=address,undefined', cpp, '-o', base + '.san'])
-        rc, _, e = sh([base + '.san'])
-        leaks = tid == 'leak' or '持ち合う場合' in src   # この2つは、返し忘れが起きることを見せる例
+        rc, _, e = sh([base + '.san'], stdin=block.get('i'))
+        leaks = tid in LEFT
         if leaks and 'LeakSanitizer' not in e: bad('返し忘れが検出されない')
         if not leaks and (rc or 'runtime error' in e or 'ERROR' in e): bad(f'検査で間違いが見つかった: {e[:300]}')
     if k == 'trace': return trace(where, tid, src, cpp, base)
+
+def files(where, src, out, base):
+    os.makedirs(base, exist_ok=True)
+    for n, c in src: open(f'{base}/{n}', 'w').write(c + '\n')
+    for cc in ['g++', 'clang++']:
+        rc, _, e = sh([cc, *STD, *[n for n, _ in src if n.endswith('.cpp')], '-o', cc + '.app'], cwd=base)
+        if rc or e: errors.append(f'{where} [file] {cc}: {e[:400]}'); continue
+        rc, o, e = sh([f'{base}/{cc}.app'])
+        if rc or e or o != out: errors.append(f'{where} [file] {cc}: 出力が違う {o}{e}')
 
 def trace(where, tid, src, cpp, base):
     rc, _, e = sh(['g++', '-std=c++20', '-g', '-O0', cpp, f'{WORK}/probe.o', '-o', base + '.tr'])
@@ -160,7 +175,7 @@ def tidy(d, tid, code, notes):
             's': [{'f': fname(fr['f']), 'l': fr['l'], 'v': [[name, short(t), clean(n)] for name, n, t in fr['v']]} for fr in st['s']],
             'h': [{'m': MARU[h['no'] - 1], 't': short(h['t']), **({'i': h['i']} if 'i' in h else {}), **({'v': clean(h['v'])} if 'v' in h else {'e': [clean(c) for c in h['e']], 'free': h['free']})} for h in st['h']]})
     # 終わった後の場面。返し忘れの例だけは、残った物をそのまま見せる
-    steps.append({'l': 0, 'o': d['end'], 's': [], 'h': [{k: v for k, v in h.items() if k != 'i'} for h in steps[-1]['h']] if tid == 'leak' else []})
+    steps.append({'l': 0, 'o': d['end'], 's': [], 'h': steps[-1]['h'] if tid in LEFT else []})
     return steps
 
 # ---- 原稿を読む
@@ -180,11 +195,19 @@ def blocks(lines, where, traces):
                 while lines[j] != '```': j += 1
                 exp = '\n'.join(lines[i + 1:j]) + '\n'; i = j + 1
             opt = dict(x.split('=', 1) for x in kind if '=' in x)
+            if 'file' in opt:
+                out.append({'k': 'file', 't': opt['file'], 'c': code, **({'n': notes} if notes else {}), **({'o': exp} if exp else {})})
+                if exp:
+                    k = len(out)
+                    while k and out[k - 1]['k'] == 'file': k -= 1
+                    jobs.append((where, kind, [(b['t'], b['c']) for b in out[k:]], None, exp, None, None))
+                elif i >= len(lines) or not lines[i].startswith('```cpp file='): errors.append(f'{where} ファイルの例に出力がない')
+                continue
             if kind[0] == 'run' and exp is None: errors.append(f'{where} 出力が書かれていない')
             if kind[0] == 'trace':
                 codes[opt['id']] = (code, notes)
                 out.append({'k': 'trace', 'id': opt['id'], 't': ' '.join(kind).split('title=')[1], 'c': code, 'n': notes})
-            else: out.append({'k': kind[0], 'c': code, **({'n': notes} if notes else {}), **({'o': exp} if exp else {}), **({'j': mean} if mean else {})})
+            else: out.append({'k': kind[0], 'c': code, **({'n': notes} if notes else {}), **({'o': exp} if exp else {}), **({'j': mean} if mean else {}), **({'i': opt['in'].replace(',', '\n').replace('_', ' ') + '\n'} if 'in' in opt else {})})
             jobs.append((where, kind, full(kind, code, hi, ht), want, exp, opt.get('id'), out[-1]))
             continue
         if l.startswith('|'):
@@ -215,7 +238,7 @@ for n, path in enumerate(sorted(glob.glob(f'{HERE}/src/*.md')), 1):
         else: parts[-1].append(l)
     for p in parts:
         h, b = p[0], p[1:]; w = f'{os.path.basename(path)} {h}'
-        if h.startswith('## '): ch['s'].append({'h': h[3:], 'b': blocks(b, w, None)})
+        if h.startswith('## '): ch['s'].append({'h': h[3:].lstrip('+'), 'b': blocks(b, w, None), **({'x': 1} if h[3] == '+' else {})})
         elif h in ('@why', '@sum'): ch[h[1:]] = blocks(b, w, None)
         elif h == '@lang': ch['lang'] = blocks(b, w, None)
         elif h == '@terms': ch['terms'] = [[x.strip() for x in l.split(';;')] for l in b if l.strip()]
@@ -267,6 +290,21 @@ p = f'{WORK}/dtor.cpp'; open(p, 'w').write('struct D { ~D() { throw 1; } };\nint
 sh(['g++', '-std=c++20', p, '-o', p + '.x'])
 if sh([p + '.x'])[0] != -6: errors.append('本文の記述: デストラクタから例外が出ると強制終了する')
 
+# 「よく出る表示」の表（1章）と、改行が残る話（3章）
+for i, (src, want) in enumerate([
+    ('#include <iostream>\nint main() { cout << 1; }\n', 'was not declared in this scope'),
+    ('#include <iostream>\nint main() { std::vector<int> v; }\n', "is not a member of .std"),
+    ('int main() {\n  if (true) {\n}\n', 'expected .}. at end of input'),
+    ('void f(int) {}\nint main() { f(1, 2); }\n', 'too many arguments'),
+    ('#include <algorithm>\nint main() { return std::max(1, 2.5); }\n', 'no matching function for call to'),
+    ('void hello();\nint main() { hello(); }\n', 'undefined reference to'),
+]):
+    p = f'{WORK}/msg{i}.cpp'; open(p, 'w').write(src); e = sh(['g++', *STD, p, '-o', p + '.x'])[2]
+    if not re.search(want, e): errors.append(f'よく出る表示: {want}\n{e[:300]}')
+p = f'{WORK}/ws.cpp'; open(p, 'w').write('#include <iostream>\n#include <string>\nint main() { int a; std::string s; std::cin >> a; std::getline(std::cin, s); std::cout << s.size(); }\n')
+sh(['g++', p, '-o', p + '.x'])
+if sh([p + '.x'], stdin='20\nabc\n')[1] != '0': errors.append('本文の記述: 残っていた改行だけを読む')
+
 rc, _, e = sh(['g++', '-std=c++20', '-g', '-O0', '-c', f'{HERE}/tools/probe.cpp', '-o', f'{WORK}/probe.o'])
 if rc: sys.exit(e)
 traces = {}
@@ -278,7 +316,7 @@ with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4)) as ex:
         except Exception as x: errors.append(f'{j[0]} [{j[1][0]}] {type(x).__name__}: {x}'); continue
         if r: traces[j[5]] = tidy(r, j[5], *codes[j[5]])
 count = {}
-for j in jobs: count[j[1][0]] = count.get(j[1][0], 0) + 1
+for j in jobs: k = j[1][0].split('=')[0]; count[k] = count.get(k, 0) + 1
 print('確かめたコード:', count, '合計', len(jobs)); print('記録:', {k: len(v) for k, v in sorted(traces.items())})
 if errors: print(f'\n問題 {len(errors)}件\n' + '\n\n'.join(sorted(errors))); sys.exit(1)
 os.makedirs(f'{HERE}/site', exist_ok=True)

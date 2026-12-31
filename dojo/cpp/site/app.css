@@ -51,6 +51,8 @@ th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1p
 th{font-size:14px;color:var(--sub)}td:first-child{font-weight:700}
 .flow{font-weight:700}
 .wrapt{white-space:pre-wrap;overflow-wrap:anywhere}
+code.nw{white-space:nowrap}
+pre.num{counter-reset:l}pre.num code>span{counter-increment:l}pre.num code>span::before{content:counter(l);display:inline-block;width:1.6em;margin-inline-end:1em;text-align:end;color:var(--sub)}
 .code{border:1px solid var(--line);border-radius:6px;margin:14px 0;overflow:hidden;background:var(--bg)}
 .code .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:0 4px 0 14px;font-size:14px;font-weight:700;color:var(--sub);min-height:44px}
 .code .bar button{border:0;background:none;font-size:14px;padding:8px 10px}

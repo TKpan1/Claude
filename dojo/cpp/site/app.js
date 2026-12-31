@@ -6,7 +6,7 @@ const LABEL = { run: 'コード', error: 'コンパイルエラーになる', wa
 
 function code(b) {
   const bad = ['error', 'warn', 'ub'].includes(b.k);
-  return `<div class="code${bad ? ' no' : ''}"><div class="bar"><span>${LABEL[b.k]}</span><button data-copy>コピー</button></div>${b.n ? noted(b) : `<pre tabindex="0"><code>${b.k === 'text' ? esc(b.c) : paint(b.c)}</code></pre>`}${b.o ? `<div class="out"><b>出力</b><pre>${esc(b.o)}</pre></div>` : ''}${b.m ? `<div class="out"><b>${SAID[b.k]}</b><pre class="wrapt">${esc(b.m)}</pre>${b.j ? `<p class="mean"><b>意味</b>${rich(b.j)}</p>` : ''}</div>` : ''}</div>`;
+  return `<div class="code${bad ? ' no' : ''}"><div class="bar"><span>${b.k === 'file' ? esc(b.t) : LABEL[b.k]}</span><button data-copy>コピー</button></div>${b.n ? noted(b) : `<pre tabindex="0"${b.ln ? ' class="num"' : ''}><code>${b.k === 'text' ? esc(b.c) : b.ln ? b.c.split('\n').map(l => `<span>${paint(l)}</span>`).join('\n') : paint(b.c)}</code></pre>`}${b.i ? `<div class="out"><b>入力</b><pre>${esc(b.i)}</pre></div>` : ''}${b.o ? `<div class="out"><b>出力</b><pre>${esc(b.o)}</pre></div>` : ''}${b.m ? `<div class="out"><b>${SAID[b.k]}</b><pre${b.ln ? '' : ' class="wrapt"'}>${esc(b.m)}</pre>${b.j ? `<p class="mean"><b>意味</b>${rich(b.j)}</p>` : ''}</div>` : ''}</div>`;
 }
 // 行ごとの説明が付いたコード。1行を「コード」と「説明」の組にして並べる
 function noted(b) {
@@ -39,7 +39,7 @@ function chapter(c) {
   const n = num(c), prev = CH[n - 2], next = CH[n];
   main.innerHTML = `<div class="book two"><aside class="side"><nav aria-label="この章の見出し">${c.s.map((s, i) => `<a href="#${c.id}-s${i + 1}">${esc(s.h)}</a>`).join('')}${c.sum ? `<a href="#${c.id}-sum">この章の要点</a>` : ''}<a href="#${c.id}-lang">ほかの言語では</a><a href="#${c.id}-task">書いてみる</a><a href="#${c.id}-words">この章の用語</a></nav></aside>
     <article class="body"><p class="chap">${n}章</p><h1>${esc(c.t)}</h1>${c.why ? `<div class="why">${blocks(c.why)}</div>` : `<p class="note">${esc(c.aim)}</p>`}
-    ${c.s.map((s, i) => `<h2 id="${c.id}-s${i + 1}">${esc(s.h)}</h2>${blocks(s.b)}`).join('')}
+    ${c.s.map((s, i) => `<h2 id="${c.id}-s${i + 1}">${esc(s.h)}</h2>${s.x ? '<p class="note skip">最初は飛ばしてよい所です。</p>' : ''}${blocks(s.b)}`).join('')}
     ${c.sum ? `<h2 id="${c.id}-sum">この章の要点</h2>${blocks(c.sum)}` : ''}
     <h2 id="${c.id}-lang">ほかの言語では</h2>${blocks(c.lang)}
     <h2 id="${c.id}-task">書いてみる</h2><p>このページではC++を動かせません。書いたコードは<a href="#try">試し方</a>の環境で動かし、出力を解答例と比べてください。書き方は解答例と違ってもかまいません。</p>
@@ -87,7 +87,7 @@ function tryit() {
 function find() {
   main.innerHTML = `<div class="book"><article class="body"><h1>探す</h1><p><label for="q">言葉を入れると、解説と用語の中から探します。</label></p><input type="search" id="q" placeholder="例：nullptr、写し、vector" autocomplete="off"><div class="hits" role="region" aria-live="polite" aria-label="結果"></div></article></div>`;
   const q = document.getElementById('q'), box = main.querySelector('.hits');
-  const idx = CH.flatMap(c => [...c.s.map((s, i) => ({ to: `${c.id}-s${i + 1}`, h: s.h, w: `${num(c)}章 ${c.t}`, t: s.b.map(b => b.t || (b.r ? b.r.flat().join(' ') : '') || b.c || '').join(' ') })), ...c.terms.map(([a, b]) => ({ to: c.id + '-words', h: a, w: `用語・${num(c)}章`, t: b }))]);
+  const idx = CH.flatMap(c => [...c.s.map((s, i) => ({ to: `${c.id}-s${i + 1}`, h: s.h, w: `${num(c)}章 ${c.t}`, t: s.b.map(b => (b.k === 'p' ? b.t : '') || (b.r ? b.r.flat().join(' ') : '') || [b.c, ...Object.values(b.n || {}), b.j].filter(Boolean).join(' ')).join(' ') })), ...c.terms.map(([a, b]) => ({ to: c.id + '-words', h: a, w: `用語・${num(c)}章`, t: b }))]);
   const run = () => {
     const k = q.value.trim().toLowerCase(); try { sessionStorage.setItem('cpp-q', q.value); } catch {}
     if (!k) { box.innerHTML = ''; return; }
