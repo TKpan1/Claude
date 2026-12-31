@@ -26,15 +26,17 @@
     great: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.5, 0.13, 0.25 + i * 0.09)),
     bad: () => [330, 277].forEach((f, i) => tone(f, 0.4, 0.09, 0.25 + i * 0.16)),
     tick: () => tone(700, 0.04, 0.08, 0, 'triangle'), tree: () => noise(0.18, 1800, 0.6, 0.45),
+    bird: () => { const f = 2600 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4), d = 0.09 + Math.random() * 0.08; for (let i = 0; i < n; i++) tone(f * (0.94 + Math.random() * 0.12), 0.07, 0.012 + Math.random() * 0.014, i * d, 'sine', f * (Math.random() < 0.5 ? 1.25 : 0.8)); },
   };
 
   // ---- 状態 ----
   // 振り抜いた指が、引き始めた場所から横へ何pxずれたかを、当たりのずれ（秒換算）に直す。数が大きいほどやさしい
   const FEEL = [['やさしい', 420], ['ふつう', 265], ['きびしい', 175]], feel = () => FEEL[store.feel ?? 1][1];
   let run = null, node = null, hole = null, mode = 'title', clock = 0, W = 0, H = 0;
-  let pos = { x: 0, z: 0 }, prev = null, aim = 0, club = null, strokes = 0, hold = null, shot = null, swing = null, wait = 0, after = null, fast = 1, settleDir = null, intro = 0, holeLog = null, lieRoll = 1, readPath = null, readKey = '', guide = null, guideKey = '', goal = 0, mapKey = '', base = null, trace = null;
+  let pos = { x: 0, z: 0 }, prev = null, aim = 0, club = null, strokes = 0, hold = null, shot = null, swing = null, wait = 0, after = null, fast = 1, settleDir = null, intro = 0, holeLog = null, lieRoll = 1, readPath = null, readKey = '', guide = null, guideKey = '', goal = 0, mapKey = '', base = null, trace = null, undo = null;
   const hud = $('hud'), g2 = hud.getContext('2d');
-  const mult = () => powerMult(node.s, run.skills.power);
+  const mult = () => node.mult ? node.mult * (1 + 0.04 * run.skills.power) : powerMult(node.s, run.skills.power);
+  const wear = () => View.dress(node.wear || node.id, node.body ?? node.s);
   const surf = () => hole.surf(pos.x, pos.z);
   const pinDist = () => Math.hypot(hole.pin.x - pos.x, hole.pin.z - pos.z);
   const show = (id, on) => { $(id).hidden = !on; };
@@ -49,10 +51,10 @@
   }
   const cellMark = d => d < 0 ? 'bird' : d > 0 ? 'bog' : '';
   function drawBoard() {
-    if (range) { $('board').innerHTML = `<div class="who" style="grid-column:1/4"><span>${node.age}歳</span><span class="num">練習場</span></div><div style="grid-column:4/8"><span>打った球</span><span class="num">${range.balls}</span></div>`; return; }
-    const done = run.scores, pars = node.pars, tot = sum(done) - sum(pars.slice(0, done.length));
-    $('board').innerHTML = `<div class="who"><span>${node.age}歳</span><span class="num">${done.length < 5 ? 'PAR ' + pars[done.length] : 'END'}</span></div>`
-      + pars.map((p, i) => `<div class="${i === done.length ? 'now' : ''}"><span>${i + 1}</span><span class="num ${i < done.length ? cellMark(done[i] - p) : ''}">${i < done.length ? done[i] : i === done.length ? strokes || '' : ''}</span></div>`).join('')
+    if (range) { $('board').innerHTML = `<div class="who" style="grid-column:1/4"><span>打ちっぱなし</span><span class="num">的 ${m2y(hole.len)}Y</span></div><div style="grid-column:4/8"><span>打った球</span><span class="num">${range.balls}</span></div>`; return; }
+    const done = run.scores, pars = node.pars, N = pars.length, from = clamp(done.length - 2, 0, N - Math.min(5, N)), tot = sum(done) - sum(pars.slice(0, done.length));
+    $('board').innerHTML = `<div class="who"><span>${node.free ? `${N}ホール` : node.age + '歳'}</span><span class="num">${done.length < N ? 'PAR ' + pars[done.length] : 'END'}</span></div>`
+      + pars.map((p, i) => i < from || i >= from + 5 ? '' : `<div class="${i === done.length ? 'now' : ''}"><span>${i + 1}</span><span class="num ${i < done.length ? cellMark(done[i] - p) : ''}">${i < done.length ? done[i] : i === done.length ? strokes || '' : ''}</span></div>`).join('') + '<div></div>'.repeat(Math.max(0, 5 - N))
       + `<div><span>合計</span><span class="num ${tot < 0 ? 'under' : ''}">${done.length ? signed(tot) : '-'}</span></div>`;
   }
   function drawInfo() {
@@ -67,7 +69,7 @@
         if (Math.abs(st.side) * D > 2) out.push(st.side > 0 ? 'つま先上がり（左へ出やすい）' : 'つま先下がり（右へ出やすい）');
         if (Math.abs(st.up) * D > 2) out.push(st.up > 0 ? '左足上がり（高く上がる）' : '左足下がり（低く出る）');
       }
-      if (!strokes) out.push(`気温 ${hole.temp}℃`);
+      if (!strokes && !range) out.push(`気温 ${hole.temp}℃`);
     }
     $('lie').innerHTML = out.map(t => `<span>${t}</span>`).join('');
   }
@@ -80,7 +82,7 @@
   function drawWind() {
     const lv = run.skills.read, w = hole.wind, e = $('windtext'); e.textContent = '';
     if (lv < 1) { e.textContent = '旗を見る'; return; }
-    const a = Math.atan2(w.x, -w.z) - aim, svg = `<svg viewBox="-10 -10 20 20" style="transform:rotate(${(a * 180 / Math.PI).toFixed(0)}deg)"><path d="M0-9 6 1H2V9H-2V1H-6Z" /></svg>`;
+    if (w.s < 0.2) { e.textContent = '無風'; return; } const a = Math.atan2(w.x, -w.z) - aim, svg = `<svg viewBox="-10 -10 20 20" style="transform:rotate(${(a * 180 / Math.PI).toFixed(0)}deg)"><path d="M0-9 6 1H2V9H-2V1H-6Z" /></svg>`;
     e.innerHTML = svg; e.append(lv >= 2 ? `${w.s.toFixed(1)}m` : '風');
   }
   const TIPS = [
@@ -98,8 +100,8 @@
   // ---- ホールの進行 ----
   function startHole(quick) {
     const i = run.scores.length;
-    hole = stageHole(run.seed, node.id, i); View.load(hole, node.s); View.dress(node.id, node.s);
-    pos = { x: 0, z: 0 }; strokes = 0; prev = null; holeLog = { pure: 0, shots: [] };
+    hole = node.free ? freeHole(i) : stageHole(run.seed, node.id, i); View.load(hole, node.s); wear();
+    pos = { x: 0, z: 0 }; strokes = 0; prev = null; holeLog = { pure: 0, shots: [], putts: 0 }; undo = null;
     hide(...HUD); View.setBall(0, hole.height(0, 0), 0); View.showBall(true); View.showFlag(true); show('top', true); show('title', false); closeCard();
     drawBoard(); View.hideGolfer(); intro = quick ? 0 : 1.9; mode = 'intro'; View.camGreen(); View.snap();
     say(`${i + 1}番`, `パー${hole.par}　${m2y(hole.len)}Y`);
@@ -113,7 +115,7 @@
     show('info', true); sidebar(); show('clubs', true); drawBoard(); drawInfo(); drawClub(); drawWind(); tip();
   }
   function sidebar() {
-    const g = club.putt; show('side', true); show('scope', surf() !== 'green'); show('mapb', !range); show('back2', surf() === 'green'); $('mapb').className = g ? 'putt' : ''; mapKey = ''; base = null;
+    const g = club.putt; show('side', true); show('scope', surf() !== 'green'); show('mapb', !range); show('to', !!range); $('to').textContent = `的を変える`; show('back2', surf() === 'green'); $('mapb').className = g ? 'putt' : ''; mapKey = ''; base = null;
   }
   function choose(c) {
     if (!c || mode !== 'aim') return; const was = club.putt; club = c; sfx.tick(); show('pick', false);
@@ -123,8 +125,8 @@
   function pickList() {
     if (mode !== 'aim' || hold) return; const e = $('pick'), l = options(); if (!e.hidden || l.length < 2) return show('pick', false);
 const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && reach(best) < d * 0.97;
-    e.innerHTML = `<div class="hint"><span>ピンまで${best.putt ? d.toFixed(1) + 'm' : m2y(d) + 'Y'}${far ? '（届かない）' : ''}<br>おすすめは${best.name}</span><button id="how">使い分け</button></div>` + l.map((c, i) => `<button data-i="${i}" class="${c === club ? 'on' : ''}">${c.name.replace('ユーティリティ', 'UT')}<span class="num">${c.putt ? puttRange(d) + 'm' : m2y(reach(c)) + 'Y'}</span></button>`).join(''); show('pick', true); show('tip', false);
-    e.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => choose(l[+b.dataset.i]); }); $('how').onclick = () => { mode = 'menu'; hide('clubs', 'tip', 'pick', 'side'); sfx.tick(); guideCard('club', closeMenu); };
+    e.innerHTML = `<div class="hint"><span>ピンまで${best.putt ? d.toFixed(1) + 'm' : m2y(d) + 'Y'}${far ? '（届かない）' : ''}<br>おすすめは${best.name}</span><button id="kinds">使い分け</button></div>` + l.map((c, i) => `<button data-i="${i}" class="${c === club ? 'on' : ''}">${c.name.replace('ユーティリティ', 'UT')}<span class="num">${c.putt ? puttRange(d) + 'm' : m2y(reach(c)) + 'Y'}</span></button>`).join(''); show('pick', true); show('tip', false);
+    e.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => choose(l[+b.dataset.i]); }); $('kinds').onclick = () => { mode = 'menu'; hide('clubs', 'tip', 'pick', 'side'); sfx.tick(); guideCard('club', closeMenu); };
   }
   const shotOpt = p => {
     const lie = lieOf(surf(), club); return { club, aim, p, range: club.putt ? puttRange(pinDist()) : 0, power: club.putt ? 1 : mult(), lieMul: club.putt ? 1 : lie.mul, lieSpin: lie.spin };
@@ -165,7 +167,7 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   }
   function launch() {
     const p = swing.p, h = swing.h, off = crossing(h) - h.x, st = strike(off / feel(), run.skills.core, p), o = shotOpt(p); trace = { h, off, pure: st.pure, r: winPx(p), t: 0 }; shot = new Shot(hole, pos, { ...o, power: o.power * (club.putt ? 1 - 0.3 * st.k : st.power), face: st.face, lieMul: o.lieMul * (club.putt ? 1 : lieRoll) });
-    prev = { ...pos }; strokes++; settleDir = { x: Math.sin(aim), z: -Math.cos(aim) }; shot.aim0 = aim; mode = 'fly'; if (!club.putt) { show('data', true); drawData(shot); } swing.launched = true; sfx.hit(st.pure, club.putt); drawBoard(); show('info', false);
+    prev = { ...pos }; undo = { pos: prev, strokes, putts: holeLog.putts, gir: holeLog.gir, fw: holeLog.fw }; strokes++; settleDir = { x: Math.sin(aim), z: -Math.cos(aim) }; shot.aim0 = aim; mode = 'fly'; if (!club.putt) { show('data', true); drawData(shot); } swing.launched = true; sfx.hit(st.pure, club.putt); drawBoard(); show('info', false);
     shot.surf0 = surf(); if (st.pure) { holeLog.pure++; run.stats.pure++; }
     const side = faceText(st.face); try { navigator.vibrate && navigator.vibrate(st.pure ? 12 : [8, 40, 8]); } catch { /* 振動のない端末 */ }
     if (!club.putt && store.tips < 3) { $('tip').innerText = '画面を押すと、早送り。'; show('tip', true); }
@@ -175,6 +177,7 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
     if (range) return rangeSettled();
     const s = shot, d0 = Math.hypot(prev.x - hole.pin.x, prev.z - hole.pin.z), c = club, mv = Math.hypot(s.x - prev.x, s.z - prev.z); mode = 'settle'; show('tip', false); View.clearTrail(); View.setMark(null); run.stats.shots = (run.stats.shots || 0) + 1;
     holeLog.shots.push({ club: c.name, from: LIE[s.surf0].name, d: c.putt ? null : shotData(s), total: c.putt ? mv.toFixed(1) + 'm' : m2y(mv) + 'Y', end: { holed: 'カップイン', water: '池', ob: 'OB' }[s.state] || (LIE[surfAt(s)] || {}).name || '' });
+    if (c.putt) holeLog.putts++; if (strokes === 1 && hole.par > 3) holeLog.fw = s.state === 'stop' && ['fairway', 'green', 'fringe'].includes(surfAt(s)); if (!holeLog.gir && strokes <= hole.par - 2 && (s.state === 'holed' || s.state === 'stop' && surfAt(s) === 'green')) holeLog.gir = true;
     const later = (sec, fn) => { wait = sec; after = fn; };
     if (s.state === 'holed') {
       sfx.cup(); View.showBall(false); if (c.putt) run.stats.putt = Math.max(run.stats.putt, d0); if (!c.putt) say('カップイン', '', true);
@@ -184,7 +187,7 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
     if (s.state === 'ob') { strokes++; say('OB', '一打足して、打ち直し'); pos = prev; return later(1.7, next); }
     pos = { x: s.x, z: s.z }; const d = pinDist(), sf = surf(), len = Math.hypot(pos.x - prev.x, pos.z - prev.z);
     if (c.id === '1W' && (sf === 'fairway' || sf === 'green' || sf === 'fringe')) run.stats.drive = Math.max(run.stats.drive, m2y(len));
-    if (d < 0.5) { strokes++; say('タップイン', `残り${Math.round(d * 100)}cm`); return later(1.1, () => { pos = { ...hole.pin }; holeOut(); }); }
+    if (d < 0.5) { strokes++; holeLog.putts++; say('タップイン', `残り${Math.round(d * 100)}cm`); return later(1.1, () => { pos = { ...hole.pin }; holeOut(); }); }
     if (!c.putt) say(sf === 'green' ? (d < 2.5 ? 'ベタピン' : 'ナイスオン') : LIE[sf] ? LIE[sf].name : '', sf === 'green' ? `ピンまで ${d.toFixed(1)}m` : `${m2y(len)}Y　残り ${m2y(d)}Y`, sf === 'green' && d < 2.5);
     else say(`残り ${d.toFixed(1)}m`, s.lip ? 'カップに蹴られた' : '');
     later(c.putt ? 1 : 2.4, next);
@@ -192,7 +195,7 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   function rangeSettled() { // 練習場では記録だけして、次の球を置く
     const s = shot, mv = Math.hypot(s.x - prev.x, s.z - prev.z), d = Math.hypot(s.x - hole.pin.x, s.z - hole.pin.z); range.balls++; (range.log = range.log || []).push({ club: club.name, d: shotData(s), total: m2y(mv) }); mode = 'settle'; show('tip', false); View.clearTrail();
     if (s.state === 'holed') { sfx.cup(); say('カップイン', '', true); } else say(`${m2y(mv)}Y`, d < 12 ? `ピンまで ${d.toFixed(1)}m` : '');
-    pos = { x: 0, z: 0 }; strokes = 0; wait = 2.4; after = next;
+    pos = { x: 0, z: 0 }; strokes = 0; wait = 1.8; after = next;
   }
   const surfAt = s => hole.surf(s.x, s.z);
   function dropPoint(s, from) {
@@ -206,12 +209,12 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   }
   function holeOut() {
     const d = strokes - hole.par, name = strokes >= hole.par + 5 ? 'ギブアップ' : holeName(strokes, hole.par), i = run.scores.length;
-    run.scores.push(strokes); if (strokes === 1) run.stats.ace++; if (d < 0) run.stats.birdie++;
+    run.scores.push(strokes); if (node.free) run.card.push({ p: holeLog.putts, g: !!holeLog.gir, f: holeLog.fw }); if (strokes === 1) run.stats.ace++; if (d < 0) run.stats.birdie++;
     (d < 0 ? sfx.great : d === 0 ? sfx.good : sfx.bad)(); save(); strokes = 0; drawBoard(); View.hideGolfer(); View.camGreen(true); mode = 'card'; hide(...HUD);
-    const tot = sum(run.scores) - sum(node.pars.slice(0, i + 1)), left = 4 - i;
-    const need = left ? forkHint(tot, left) : '';
+    const tot = sum(run.scores) - sum(node.pars.slice(0, i + 1)), left = node.pars.length - 1 - i;
+    const need = node.free ? `　残り${left}ホール` : left ? forkHint(tot, left) : '';
     card(`<p class="sub" style="margin:0">${i + 1}番　パー${hole.par}</p><h2 class="big ${d < 0 ? 'under' : ''}">${name}</h2><p>合計 <b class="num" style="font-size:22px">${signed(tot)}</b>${need}</p><details><summary>このホールの弾道データ</summary><div class="scroll"><table><thead><tr><th>クラブ</th><th>結果</th><th>距離</th>${COLS.map(([n, u]) => `<th>${n}<small>${u}</small></th>`).join('')}</tr></thead><tbody>${holeLog.shots.map((h, k) => `<tr><td>${k + 1}. ${h.club}</td><td>${h.end}</td><td class="num">${h.total}</td>${h.d ? h.d.map(v => `<td class="num">${v}</td>`).join('') : '<td></td>'.repeat(6)}</tr>`).join('')}</tbody></table></div></details><div class="row"><button class="go" id="ok">${left ? '次のホールへ' : '結果を見る'}</button></div>`);
-    $('ok').onclick = () => { sfx.tick(); left ? startHole() : roundEnd(); };
+    $('ok').onclick = () => { sfx.tick(); left ? startHole() : node.free ? freeEnd() : roundEnd(); };
   }
   const forkHint = (tot, left) => { const c = node.cut[0]; return `　残り${left}ホールを${tot <= c ? signed(c - tot) + '以下' : '−' + (tot - c) + '以下'}で回れば「${upName(0)}」`; };
   const upName = t => node.ends ? node.ends[t][0] : NODES[node.next[t]].place;
@@ -263,13 +266,13 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   }
   function bookCard() {
     const all = Object.values(NODES).filter(n => n.ends).flatMap(n => n.ends.map((e, t) => [n.id + t, e[0]])), got = all.filter(([k]) => store.seen[k]).length, best = store.lives.reduce((a, l) => Math.max(a, l.prize), 0);
-    show('title', false); mode = 'card';
-    card(`<h2>これまでの人生</h2><p>${store.lives.length ? `${store.lives.length}回の人生で、結末は ${got} / ${all.length}。いちばん稼いだ人生は ${yen(best)}。` : `結末は全部で${all.length}。まだひとつも見つかっていません。`}</p><ul class="ends">${all.map(([k, n]) => `<li class="${store.seen[k] ? 'got' : ''}">${store.seen[k] ? n : '？'}</li>`).join('')}</ul>
-      ${store.lives.length ? `<h3>記録</h3><ul class="life" style="margin-top:8px">${store.lives.map((l, i) => `<li style="grid-template-columns:minmax(0,1fr) auto auto"><span><b>${l.end}</b><br><span class="sub">${l.at}　${yen(l.prize)}　合計${signed(l.total)}</span></span><button data-i="${i}" style="min-height:44px">見る</button></li>`).join('')}</ul>` : ''}<p class="sub">記録はこのブラウザの中にだけ残ります。</p><div class="row"><button class="go" id="ok">もどる</button></div>`, true);
-    $('ok').onclick = title; document.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => lifeCard(store.lives[+b.dataset.i]); });
+    show('title', false); mode = 'card'; const rounds = store.rounds || [];
+    card(`<h2>これまでの記録</h2><h3 style="margin-top:12px">人生</h3><p>${store.lives.length ? `${store.lives.length}回の人生で、結末は ${got} / ${all.length}。いちばん稼いだ人生は ${yen(best)}。` : `結末は全部で${all.length}。まだひとつも見つかっていません。`}</p><ul class="ends">${all.map(([k, n]) => `<li class="${store.seen[k] ? 'got' : ''}">${store.seen[k] ? n : '？'}</li>`).join('')}</ul>
+      ${store.lives.length ? `<ul class="life">${store.lives.map((l, i) => `<li style="grid-template-columns:minmax(0,1fr) auto auto"><span><b>${l.end}</b><br><span class="sub">${l.at}　${yen(l.prize)}　合計${signed(l.total)}</span></span><button data-i="${i}" style="min-height:44px">見る</button></li>`).join('')}</ul>` : ''}<h3>コースを回った記録</h3>${rounds.length ? `<ul class="life" style="margin-top:8px">${rounds.map((r, i) => `<li style="grid-template-columns:minmax(0,1fr) auto auto"><span><b>${r.set.n}ホール　${sum(r.scores)}打（${signed(sum(r.scores) - sum(FREE_PARS[r.set.n]))}）</b><br><span class="sub">${r.at}　${nameOf('site', r.set.site)}・${SEASONS[r.set.season]}</span></span><button data-r="${i}" style="min-height:44px">見る</button></li>`).join('')}</ul>` : '<p>まだありません。</p>'}<p class="sub" style="margin-top:16px">記録はこのブラウザの中にだけ残ります。</p><div class="row"><button class="go" id="ok">もどる</button></div>`, true);
+    $('ok').onclick = title; document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => freeResult(store.rounds[+b.dataset.r]); }); document.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => lifeCard(store.lives[+b.dataset.i]); });
   }
   function menuCard() {
-    if (mode !== 'aim' || hold) return; if (range) return rangeMenu(); mode = 'menu'; hide('clubs', 'tip', 'pick', 'side');
+    if (mode !== 'aim' || hold) return; if (range) return rangeMenu(); if (node.free) return freeMenu(); mode = 'menu'; hide('clubs', 'tip', 'pick', 'side');
     card(`<h2>${node.place}</h2><ul class="fork">${forkRows()}</ul><p class="sub">打ち終えたホールまで保存されています。</p>${feelRow()}<div class="row"><button class="go" id="ok">つづける</button><button id="how">遊び方・クラブ</button><button id="mute">${store.mute ? '音を出す' : '音を消す'}</button><button id="quit">タイトルへ</button></div>`);
     $('how').onclick = () => guideCard('club', () => { mode = 'aim'; menuCard(); });
     feelBind(); $('ok').onclick = () => { closeMenu(); }; $('quit').onclick = title;
@@ -278,28 +281,67 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   function card(html, full) { const c = $('card'); c.innerHTML = html; c.className = full ? 'full' : ''; c.hidden = false; c.scrollTop = 0; }
   function closeCard() { show('card', false); }
   let orbit = false, range = null;
-  function startRange() { // 続きの人生があれば、その年齢と能力のまま打つ
-    const r = store.run, n = r ? NODES[r.node] : NODES.lesson; range = { balls: 0 };
-    run = { skills: r ? { ...r.skills } : { core: 1, power: 1, read: 2 }, stats: { pure: 0, drive: 0, putt: 0, ace: 0, birdie: 0 }, scores: [] };
-    node = { ...n, pars: [3] }; rangeField(); club = null; next();
+  // ---- 進路のない遊び方：コースを回る・打ちっぱなし ----
+  const SET = store.free = Object.assign({ n: 9, site: 'park', season: 1, wind: 1, far: 1, to: 137, rwind: 0 }, store.free);
+  const farList = () => FREE.far.filter(([v]) => v || store.run), farVal = () => SET.far || store.run ? SET.far : 1;
+  const freeRow = (k, title, cols) => { const list = k === 'far' ? farList() : FREE[k === 'rwind' ? 'wind' : k]; return radios(k, title, list, k === 'far' ? farVal() : SET[k], cols); };
+  const freeBind = fn => document.querySelectorAll('.pickone input:not([name=feel])').forEach(e => { e.onchange = () => { SET[e.name] = e.name === 'site' ? e.value : +e.value; save(); sfx.tick(); fn && fn(); }; });
+  function golferOf(far, r) { // 飛距離を選んだ自分、または続きの人生の自分
+    if (!far && r) { const n = NODES[r.node]; return { node: { age: n.age, mult: AGE_MULT[n.s], body: n.s, wear: r.node }, skills: { ...r.skills } }; }
+    return { node: { age: 30, mult: far || 1, body: 3, wear: 'lesson' }, skills: { core: 2, power: 0, read: 5 } };
+  }
+  const freeStats = () => ({ pure: 0, drive: 0, putt: 0, ace: 0, birdie: 0 });
+  function freeCard() {
+    show('title', false); mode = 'card'; const r = store.round;
+    card(`<h2>コースを回る</h2><p class="sub">進路も賞金もなし。好きな長さで、気ままに。</p>${r && r.scores.length ? `<div class="row" style="margin-top:14px"><button class="go" id="cont2">つづきから　${r.scores.length + 1}番／全${r.set.n}ホール</button></div>` : ''}${freeRow('n', 'ホール数')}${freeRow('site', 'コース')}${freeRow('season', '季節', 3)}${freeRow('wind', '風')}${freeRow('far', 'ドライバーの飛距離', farList().length > 3 ? 2 : 3)}${feelRow()}<div class="row stick"><button class="${r && r.scores.length ? '' : 'go'}" id="ok">${r && r.scores.length ? '新しく回る' : 'スタート'}</button><button id="back">もどる</button></div>`, true);
+    freeBind(); feelBind(); $('back').onclick = () => { sfx.tick(); title(); }; $('ok').onclick = () => { wake(); sfx.tick(); newRound(); }; if (r && r.scores.length) $('cont2').onclick = () => { wake(); sfx.tick(); playRound(store.round); };
+  }
+  function newRound() { const g = golferOf(farVal(), store.run); store.round = { seed: Math.floor(Math.random() * 1e9), set: { n: SET.n, site: SET.site, season: SET.season, wind: SET.wind }, who: g.node, skills: g.skills, scores: [], card: [], redo: 0, stats: freeStats() }; save(); playRound(store.round); }
+  function playRound(r) { range = null; orbit = false; run = r; node = { ...r.who, id: r.who.wear, free: true, s: r.set.season, pars: FREE_PARS[r.set.n], place: 'コースを回る' }; startHole(); }
+  const freeHole = i => makeHole({ seed: (run.seed + i * 7919) >>> 0, par: node.pars[i], mult: node.mult, diff: 1.5, site: run.set.site, temp: TEMPS[node.s], wind: run.set.wind });
+  const nameOf = (k, v) => (FREE[k].find(e => e[0] === v) || ['', ''])[1];
+  function sheet(pars, scores) { // スコアカード。9ホールごとに分ける
+    const part = (a, b, label) => { const P = pars.slice(a, b), S = scores.slice(a, b); return `<table class="sheet"><thead><tr><th>${label}</th>${P.map((_, i) => `<th>${a + i + 1}</th>`).join('')}<th>計</th></tr></thead><tbody><tr><td>パー</td>${P.map(v => `<td class="num">${v}</td>`).join('')}<td class="num">${sum(P)}</td></tr><tr><td>打数</td>${P.map((v, i) => `<td class="num">${S[i] ? `<i class="${cellMark(S[i] - v)}">${S[i]}</i>` : ''}</td>`).join('')}<td class="num">${sum(S) || ''}</td></tr></tbody></table>`; };
+    return pars.length > 9 ? part(0, 9, '前半') + part(9, 18, '後半') : part(0, pars.length, '');
+  }
+  function freeMenu() {
+    mode = 'menu'; hide('clubs', 'tip', 'pick', 'side'); const s = run.set;
+    card(`<h2>コースを回る</h2><p class="sub">${nameOf('site', s.site)}・${SEASONS[s.season]}・風${nameOf('wind', s.wind)}。打ち終えたホールまで保存されています。</p>${sheet(node.pars, run.scores)}${feelRow()}<div class="row"><button class="go" id="ok">つづける</button>${undo ? '<button id="redo">いまの一打を打ち直す</button>' : ''}<button id="how">遊び方・クラブ</button><button id="mute">${store.mute ? '音を出す' : '音を消す'}</button><button id="quit">タイトルへ</button></div>`, true);
+    feelBind(); $('ok').onclick = closeMenu; $('quit').onclick = title; $('how').onclick = () => guideCard('club', freeMenu); $('mute').onclick = () => { store.mute = !store.mute; save(); $('mute').textContent = store.mute ? '音を出す' : '音を消す'; };
+    if (undo) $('redo').onclick = () => { sfx.tick(); pos = { ...undo.pos }; strokes = undo.strokes; Object.assign(holeLog, { putts: undo.putts, gir: undo.gir, fw: undo.fw }); undo = null; holeLog.shots.pop(); run.redo++; closeCard(); ready(); View.snap(); };
+  }
+  function freeEnd() {
+    const d = new Date(), r = { at: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, set: run.set, scores: run.scores, card: run.card, redo: run.redo, stats: run.stats }; (store.rounds = store.rounds || []).unshift(r); store.rounds.length = Math.min(60, store.rounds.length); store.round = null; save(); sfx.good(); run = null; freeResult(r, true);
+  }
+  function freeResult(r, fresh) {
+    show('top', false); show('title', false); mode = 'card'; const pars = FREE_PARS[r.set.n], tot = sum(r.scores) - sum(pars), n = pars.length, long = pars.filter(p => p > 3).length, same = (store.rounds || []).filter(q => q !== r && q.set.n === r.set.n && !q.redo), best = same.length ? Math.min(...same.map(q => sum(q.scores))) : 0;
+    const cnt = [['バーディー以上', r.scores.filter((s, i) => s < pars[i]).length], ['パー', r.scores.filter((s, i) => s === pars[i]).length], ['パット数', sum(r.card.map(c => c.p))], ['パーオン', `${r.card.filter(c => c.g).length}<small>／${n}</small>`], ['フェアウェイキープ', `${r.card.filter(c => c.f).length}<small>／${long}</small>`], ['芯で打った回数', r.stats.pure]];
+    card(`<p class="sub" style="margin:0">${r.at}　${nameOf('site', r.set.site)}・${SEASONS[r.set.season]}・${n}ホール</p><div class="lamps" style="margin-top:8px"><span class="num" style="font-size:56px;line-height:1">${sum(r.scores)}<small style="font-size:22px;margin-left:3px">打</small></span><span class="num sum ${tot < 0 ? 'under' : ''}">${signed(tot)}</span></div>${fresh && !r.redo && best && sum(r.scores) < best ? `<p><b>${n}ホールの自己ベスト更新。</b>これまでは${best}打。</p>` : ''}${r.redo ? `<p class="sub">打ち直し ${r.redo}回</p>` : ''}${sheet(pars, r.scores)}<dl class="facts">${cnt.map(([a, b]) => `<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join('')}</dl><p class="sub">パーオンは、パーより2打以上少なくグリーンに乗せたホールの数。</p><div class="row">${fresh ? '<button class="go" id="again">もう一度回る</button>' : ''}<button id="back">${fresh ? 'タイトルへ' : '一覧へもどる'}</button></div>`, true);
+    if (fresh) $('again').onclick = freeCard; $('back').onclick = () => fresh ? title() : bookCard();
+  }
+  function startRange() {
+    const g = golferOf(farVal(), store.run); range = { balls: 0, log: [] }; run = { skills: g.skills, stats: freeStats(), scores: [] }; node = { ...g.node, id: g.node.wear, free: true, s: SET.season, pars: [3] }; rangeField(); club = null; next();
   }
   function rangeField() {
-    orbit = false; closeCard(); show('title', false); hole = makeHole({ seed: Math.floor(Math.random() * 1e9), par: 3, diff: 1, site: 'range', temp: TEMPS[node.s] });
-    View.load(hole, node.s); View.dress(node.id, node.s); View.showFlag(true); View.snap(); pos = { x: 0, z: 0 }; strokes = 0; holeLog = { pure: 0, shots: [] }; show('top', true);
+    const g = golferOf(farVal(), store.run); Object.assign(node, g.node, { s: SET.season }); run.skills = g.skills; orbit = false; closeCard(); show('title', false); hole = makeHole({ seed: Math.floor(Math.random() * 1e9), par: 3, diff: 1, site: 'range', temp: TEMPS[node.s], wind: SET.rwind, to: SET.to });
+    View.load(hole, node.s); wear(); View.showFlag(true); View.snap(); pos = { x: 0, z: 0 }; strokes = 0; holeLog = { pure: 0, shots: [] }; show('top', true);
+  }
+  function nextTarget() { // 的を 50→100→150→200Y と替え、その距離のクラブに持ち替える
+    if (mode !== 'aim' || hold || !range) return; const l = FREE.to.map(e => e[0]); SET.to = l[(l.indexOf(SET.to) + 1) % l.length]; save(); sfx.tick(); rangeField(); club = null; ready(); View.snap();
   }
   function rangeMenu() {
-    mode = 'menu'; hide('clubs', 'tip', 'pick', 'side'); const by = {}; range.log = range.log || []; range.log.forEach(h => { (by[h.club] = by[h.club] || []).push(h); });
+    mode = 'menu'; hide('clubs', 'tip', 'pick', 'side'); const by = {}, was = JSON.stringify(SET); range.log.forEach(h => { (by[h.club] = by[h.club] || []).push(h); });
     const avg = (l, i) => Math.round(sum(l.map(h => +h.d[i])) / l.length), rows = Object.entries(by).map(([c, l]) => `<tr><td>${c}</td><td class="num">${l.length}</td><td class="num">${avg(l, 4)}</td><td class="num">${Math.round(sum(l.map(h => parseInt(h.total))) / l.length)}</td><td class="num">${(sum(l.map(h => +h.d[0])) / l.length).toFixed(1)}</td><td class="num">${avg(l, 2)}</td></tr>`).join('');
-    card(`<h2>練習場</h2><p>${node.age}歳のあなた。芯 ${run.skills.core}・飛距離 ${run.skills.power}・読み ${run.skills.read}</p>${rows ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>クラブの平均</th><th>球数</th><th>キャリー<small>Y</small></th><th>トータル<small>Y</small></th><th>初速<small>m/s</small></th><th>スピン<small>rpm</small></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}${feelRow()}<div class="row"><button class="go" id="ok">つづける</button><button id="how">遊び方・クラブ</button><button id="wind">風を変える</button><button id="quit">タイトルへ</button></div>`);
-    $('how').onclick = () => guideCard('club', rangeMenu);
-    feelBind(); $('ok').onclick = () => { closeMenu(); }; $('wind').onclick = () => { rangeField(); ready(); }; $('quit').onclick = title;
+    card(`<h2>打ちっぱなし</h2><p class="sub">球はいくらでもある。気がすむまで。</p>${rows ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>クラブの平均</th><th>球数</th><th>キャリー<small>Y</small></th><th>トータル<small>Y</small></th><th>初速<small>m/s</small></th><th>スピン<small>rpm</small></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}${freeRow('to', '的までの距離')}${freeRow('season', '季節', 3)}${freeRow('rwind', '風')}${freeRow('far', 'ドライバーの飛距離', farList().length > 3 ? 2 : 3)}${feelRow()}<div class="row stick"><button class="go" id="ok">つづける</button><button id="how">遊び方・クラブ</button><button id="quit">タイトルへ</button></div>`, true);
+    freeBind(); feelBind(); $('how').onclick = () => guideCard('club', rangeMenu); $('quit').onclick = title; $('ok').onclick = () => { sfx.tick(); if (JSON.stringify(SET) === was) return closeMenu(); rangeField(); club = null; ready(); View.snap(); };
   }
   const closeMenu = () => { closeCard(); mode = 'aim'; show('clubs', true); sidebar(); drawClub(); drawInfo(); drawWind(); tip(); };
-  const feelRow = () => `<fieldset class="pickone"><legend>芯に当てるむずかしさ</legend><div>${FEEL.map(([n], i) => `<label><input type="radio" name="feel" id="feel${i}" value="${i}" ${i === (store.feel ?? 1) ? 'checked' : ''}>${n}</label>`).join('')}</div><p>振り抜いた指が、引き始めた場所からどれだけずれてもよいか。</p></fieldset>`;
+  const radios = (name, title, list, val, cols, note = '') => `<fieldset class="pickone"><legend>${title}</legend><div style="grid-template-columns:repeat(${cols || list.length},minmax(0,1fr))">${list.map(([v, n]) => `<label><input type="radio" name="${name}" id="${name}${String(v).replace('.', '_')}" value="${v}" ${v === val ? 'checked' : ''}>${n}</label>`).join('')}</div>${note ? `<p>${note}</p>` : ''}</fieldset>`;
+  const feelRow = () => radios('feel', '芯に当てるむずかしさ', FEEL.map(([n], i) => [i, n]), store.feel ?? 1, 3, '振り抜いた指が、引き始めた場所からどれだけずれてもよいか。');
   const feelBind = () => document.querySelectorAll('[name=feel]').forEach(e => { e.onchange = () => { store.feel = +e.value; save(); sfx.tick(); }; });
 
   function guideCard(tab, back) { // はじめての人向けの説明
-    const T = [['hit', '遊び方'], ['club', 'クラブ'], ['place', '場所'], ['word', 'ことば']], r = run || store.run, n = run ? node : r ? NODES[r.node] : NODES.start, who = { age: n.age, mult: powerMult(n.s, r ? r.skills.power : 0) };
+    const T = [['hit', '遊び方'], ['club', 'クラブ'], ['place', '場所'], ['word', 'ことば']], r = run || store.run, n = run ? node : r ? NODES[r.node] : NODES.start, who = { name: run && node.free && node.body === 3 ? 'いまの設定のあなた' : `${n.age}歳のあなた`, mult: run ? mult() : powerMult(n.s, r ? r.skills.power : 0) };
     card(`<div class="tabs" role="tablist">${T.map(([k, t]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}">${t}</button>`).join('')}</div><div id="page" role="tabpanel">${guideHtml(tab, who)}</div><div class="row"><button class="go" id="ok">もどる</button></div>`, true);
     T.forEach(([k]) => { $('tab-' + k).onclick = () => { sfx.tick(); guideCard(k, back); }; }); $('ok').onclick = () => { sfx.tick(); back(); };
   }
@@ -352,8 +394,8 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
 
   function title() {
     range = null; run = null; swing = null; trace = null; mode = 'title'; closeCard(); hide('top', ...HUD); show('title', true); orbit = true; shot = null; hold = null; View.setMark(null); View.flow(0, false); $('say').className = '';
-    const r = store.run, n = r ? NODES[r.node] : NODES.start; show('cont', !!r); if (r) $('cont').textContent = `つづきから　${n.age}歳・${Math.min(5, r.scores.length + 1)}番`;
-    $('new').textContent = r ? '十歳からやり直す' : 'はじめる'; $('new').className = r ? '' : 'go'; delete $('new').dataset.sure;
+    const r = store.run, n = r ? NODES[r.node] : NODES.start; show('cont', !!r); if (r) $('cont').textContent = `人生のつづき　${n.age}歳・${Math.min(5, r.scores.length + 1)}番`;
+    $('new').textContent = r ? '人生を十歳からやり直す' : '人生をはじめる'; $('new').className = r ? '' : 'go'; delete $('new').dataset.sure;
     hole = stageHole(r ? r.seed : 20260405, n.id, 0); View.load(hole, n.s); View.dress(n.id, n.s); View.setBall(0, hole.height(0, 0), 0); View.showBall(true); View.showFlag(true); View.address(0, 0, 0, CLUBS[3]); View.pose(0); View.plantTufts(0, 0); View.camOrbit(clock, 0, 0, 0); View.snap();
   }
 
@@ -375,7 +417,7 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   };
   gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', up);
   $('now').onclick = pickList; $('mapb').onclick = planCard; $('scope').onclick = () => look(false); $('back2').onclick = () => look(true); $('prev').onclick = () => setClub(-1); $('next').onclick = () => setClub(1); $('menu').onclick = menuCard;
-  $('new').onclick = () => { wake(); if (store.run && !$('new').dataset.sure) { $('new').dataset.sure = 1; $('new').textContent = 'いまの人生を消して始める'; return; } newRun(); }; $('cont').onclick = () => { wake(); orbit = false; resume(); }; $('book').onclick = bookCard; $('guide').onclick = () => { show('title', false); mode = 'card'; guideCard('hit', title); }; $('range').onclick = () => { wake(); startRange(); };
+  $('new').onclick = () => { wake(); if (store.run && !$('new').dataset.sure) { $('new').dataset.sure = 1; $('new').textContent = 'いまの人生を消して始める'; return; } newRun(); }; $('cont').onclick = () => { wake(); orbit = false; resume(); }; $('book').onclick = bookCard; $('guide').onclick = () => { show('title', false); mode = 'card'; guideCard('hit', title); }; $('range').onclick = () => { wake(); startRange(); }; $('round').onclick = () => { wake(); sfx.tick(); freeCard(); }; $('to').onclick = nextTarget;
   addEventListener('keydown', e => {
     if (mode !== 'aim' || hold) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { aim += (e.key === 'ArrowLeft' ? -1 : 1) * (club.putt ? 0.006 : 0.015); drawWind(); } else if (e.key === 'ArrowUp') setClub(-1); else if (e.key === 'ArrowDown') setClub(1); else return; e.preventDefault();
   });
@@ -418,8 +460,9 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
   }
 
   // ---- 毎フレーム ----
+  let song = 4;
   function frame(dt, blind) {
-    clock += dt;
+    clock += dt; if ((song -= dt) < 0) { song = 3 + Math.random() * 9; if (!blind && node && node.s !== 5 && ['aim', 'settle', 'look'].includes(mode)) sfx.bird(); }
     if (mode === 'intro') { intro -= dt; if (intro <= 0) { ready(); } }
     if (mode === 'aim') {
       const pull = hold && hold.kind === 'pull' ? hold.p : 0;
@@ -458,5 +501,5 @@ const best = pickClub(hole, pos, mult()), d = pinDist(), far = !best.putt && rea
     console.error(err); show('title', false); show('fail', true); $('fail').textContent = err.message === 'three' ? '3Dの部品を読み込めませんでした。通信を確かめて、開き直してください。' : 'この端末では3D表示（WebGL）が使えないため、遊べません。';
   }
   // 動作確認用の窓口
-  window.__golf = { get state() { return { mode, strokes, pos, aim, club: club && club.id, node: node && node.id, run, pull: hold ? hold.p : 0, D: hold ? hold.D : 0, goal, trace }; }, get hole() { return hole; }, get shot() { return shot; }, frame, feel, next: () => next(), mult, pinDist, store, get rangeLog() { return range && range.log; }, roundEnd: s => { run.scores = s; roundEnd(); }, jump: (id, sk) => { newRun(); run.node = id; node = NODES[id]; Object.assign(run.skills, sk || {}); stageCard(); } };
+  window.__golf = { get state() { return { mode, strokes, pos, aim, club: club && club.id, node: node && node.id, run, pull: hold ? hold.p : 0, D: hold ? hold.D : 0, goal, trace }; }, get hole() { return hole; }, get shot() { return shot; }, frame, feel, next: () => next(), title: () => title(), mult, pinDist, store, get rangeLog() { return range && range.log; }, roundEnd: s => { run.scores = s; roundEnd(); }, jump: (id, sk) => { newRun(); run.node = id; node = NODES[id]; Object.assign(run.skills, sk || {}); stageCard(); } };
 }

@@ -16,7 +16,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 .num{font-family:'Barlow Condensed','Zen Kaku Gothic New',sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* ---- 遊んでいる間の表示 ---- */
-#board,#menu,#scope,#mapb,#back2,#clubs,#pick,#data{background:var(--glass);box-shadow:var(--edge);color:#fff}
+#board,#menu,#scope,#mapb,#back2,#to,#clubs,#pick,#data{background:var(--glass);box-shadow:var(--edge);color:#fff}
 #top{position:fixed;top:var(--top);left:var(--pad);right:var(--pad);display:flex;gap:6px;max-width:560px;margin-inline:auto}
 #board{flex:1;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr)) minmax(0,1.1fr);align-items:stretch;border-radius:10px;padding:3px;height:52px}
 #board>*{display:grid;grid-template-rows:16px 1fr;justify-items:center;align-items:center;border-radius:7px;font-size:13px;font-weight:500;line-height:1;color:rgb(255 255 255/.72);padding:4px 0 2px;white-space:nowrap}
@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 #scope svg{width:16px;height:16px;fill:#fff}
 #mapb{width:104px;min-height:0;padding:3px!important}#map{width:98px;height:148px;border-radius:7px}
 #mapb.putt{pointer-events:none}#mapb.putt #map{height:110px}
-#side #back2{padding:0 12px;min-height:44px;font-size:14px}
+#side #to,#side #back2{padding:0 12px;min-height:44px;font-size:14px}
 
 #clubs{position:fixed;bottom:var(--low);left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;width:min(300px,calc(100% - 32px));height:58px}
 #clubs button{background:none;color:#fff;border-radius:12px;padding:0}#clubs button:hover{background:rgb(255 255 255/.1)}
@@ -66,7 +66,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 .start{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:max(clamp(18px,4.5vh,56px),env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 36px));display:grid;gap:8px}
 .start button{background:rgb(12 25 19/.6);box-shadow:inset 0 0 0 1px rgb(255 255 255/.26);color:#fff}.start button:hover{background:rgb(12 25 19/.78)}
 .start .go{background:var(--paper);color:var(--ink);box-shadow:none;min-height:54px}.start .go:hover{background:#fff}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}.two button{padding-inline:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two button{padding-inline:8px}
 .start p{margin:0 0 8px;color:#fff;font-weight:700;font-size:16px;line-height:1.75;text-shadow:0 1px 10px rgb(6 22 14/.85),0 0 2px rgb(6 22 14/.6)}
 @media(min-width:760px){.start{left:clamp(32px,6vw,96px)}}
 
@@ -84,7 +84,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 .fork li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-weight:700}.fork li:last-child{border-bottom:1px solid var(--line)}
 .fork .num{font-size:21px;line-height:1.1;white-space:nowrap}.fork .num small{font:500 13px 'Zen Kaku Gothic New',sans-serif;margin-left:3px;color:var(--sub)}
 .fork .hit{background:var(--green);color:#fff;border-color:var(--green)!important;box-shadow:-12px 0 0 var(--green),12px 0 0 var(--green)}.fork .hit small{color:#fff}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.row button{flex:1 1 130px}.row .go{flex-basis:100%;min-height:52px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.row button{flex:1 1 130px}.row .go{flex-basis:100%;min-height:52px}.stick{position:sticky;bottom:calc(-1*max(22px,env(safe-area-inset-bottom,0px)));background:linear-gradient(transparent,var(--paper) 12px);padding:14px 0 max(14px,env(safe-area-inset-bottom,0px));margin:12px 0 -14px;z-index:1}
 .lamps{display:flex;gap:8px;margin:6px 0 12px;align-items:center}
 .lamp{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;border:1.5px solid #b9c2ba;color:var(--sub);line-height:1}
 .lamp.lit{background:var(--green);border-color:var(--green);color:#fff}
@@ -118,9 +118,10 @@ details{margin-top:14px;border-block:1px solid var(--line)}summary{font-weight:7
 #pick .hint{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;font-size:14px;line-height:1.5;border-bottom:1px solid rgb(255 255 255/.14)}#pick .hint span{flex:1;font-size:14px}#pick .hint button{min-height:44px;padding:0 14px;background:rgb(255 255 255/.14)}
 
 /* 判定の選択とコース図 */
-.pickone{border:0;margin:20px 0 0;padding:0}.pickone legend{font-weight:700;padding:0;margin-bottom:7px}.pickone>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:10px;background:#eceee9}
+.pickone{border:0;margin:20px 0 0;padding:0}.pickone legend{font-weight:700;padding:0;margin-bottom:7px}.pickone>div{display:grid;gap:3px;padding:3px;border-radius:10px;background:#eceee9}
 .pickone label{display:grid;place-items:center;min-height:44px;border-radius:8px;cursor:pointer;font-size:15px}.pickone input{position:absolute;opacity:0;width:1px;height:1px}.pickone label:has(:checked){background:var(--green);color:#fff;font-weight:700}.pickone label:has(:focus-visible){outline:2px solid var(--green);outline-offset:2px}
 .pickone p{font-size:14px;color:var(--sub);margin:7px 0 0!important;line-height:1.5}
+.sheet{width:100%;table-layout:fixed;margin-top:14px}.sheet th,.sheet td{text-align:center!important;padding:5px 0;font-size:13px}.sheet th:first-child,.sheet td:first-child{width:36px;text-align:left!important}.sheet td.num{font-size:18px;height:34px}.sheet td.num:last-child{font-size:20px}.sheet i{font-style:normal;line-height:1}.sheet .bird,.sheet .bog{margin:auto;font-size:16px!important;width:22px;height:22px}.sheet .bird{color:var(--red)!important}.sheet .bog{color:var(--ink)}
 #plan{width:100%;border-radius:10px;touch-action:none;cursor:crosshair;margin-top:12px}
 .plan{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 22px;margin:12px 0 0}.plan dt{font-size:13px;color:var(--sub);line-height:1.2}.plan dd{margin:0;font-size:27px;line-height:1.15;white-space:nowrap}.plan dd.t{font-size:17px;line-height:31px;font-weight:700}
 #fail{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--paper);font-weight:700}

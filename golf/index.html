@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ゴルフ</title>
-<meta name="claude:search" content="五ホールの結果で次の進路が決まる、ひとり用の3Dゴルフ人生シミュレーション。10歳の河川敷から65歳まで、空気抵抗・スピン・風・傾斜まで計算する弾道で一打ずつ回り、芯・飛距離・読みを伸ばして12の結末を集める。下へ引いて上へ振り抜くと打ち、打つたびに初速やスピン量などの弾道データが出る。コース図で狙いとクラブを決める。練習場でクラブごとの飛距離も確かめられる。初心者向けに、クラブの使い分けとゴルフのことばの説明がある。golf life simulation, single player.">
+<meta name="claude:search" content="五ホールの結果で次の進路が決まる、ひとり用の3Dゴルフ人生シミュレーション。10歳の河川敷から65歳まで、空気抵抗・スピン・風・傾斜まで計算する弾道で一打ずつ回り、芯・飛距離・読みを伸ばして12の結末を集める。下へ引いて上へ振り抜くと打ち、打つたびに初速やスピン量などの弾道データが出る。コース図で狙いとクラブを決める。人生のほかに、3・6・9・18ホールを気ままに回るラウンドと、的の距離を変えて好きなだけ打てる打ちっぱなしがある。初心者向けに、クラブの使い分けとゴルフのことばの説明がある。golf life simulation, single player.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
@@ -22,6 +22,7 @@
   <button id="scope" aria-label="グリーンを見る"><div></div><span id="windtext">旗</span></button>
   <button id="mapb" aria-label="コース図を開く"><canvas id="map"></canvas></button>
   <button id="back2" hidden>カップ側から見る</button>
+  <button id="to" hidden></button>
 </div>
 <div id="data" hidden></div>
 <div id="say" aria-live="polite"></div>
@@ -39,8 +40,8 @@
     <p>五ホールの結果で、次の進路が決まる。<br>十歳の河川敷から、六十五歳まで。</p>
     <button id="cont" class="go" hidden></button>
     <button id="new" class="go">はじめる</button>
-    <div class="two"><button id="range">練習場</button><button id="book">これまでの人生</button></div>
-    <button id="guide">はじめての方へ：遊び方とクラブ</button>
+    <div class="two"><button id="round">コースを回る</button><button id="range">打ちっぱなし</button></div>
+    <div class="two"><button id="book">これまでの記録</button><button id="guide">はじめての方へ</button></div>
   </div>
 </main>
 <section id="card" hidden></section>

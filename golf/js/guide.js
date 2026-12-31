@@ -5,7 +5,7 @@ const LIE_TIPS = { // その場所にはじめて来たときだけ出す
   bunker: '砂の上。サンドかアプローチなら、\n飛ぶ距離があまり落ちない。',
   fringe: 'グリーンのふち。\nピンが近ければ、パターで転がすのがやさしい。',
 };
-const guideHtml = (tab, { mult, age }) => {
+const guideHtml = (tab, { mult, name }) => {
   const Y = m => Math.round(m * YD), by = id => CLUBS.find(c => c.id === id), dist = c => Y(c.carry * mult), pc = v => Math.round((1 - v) * 100);
   const ids = l => l.map(by).map(c => `<span>${c.name.replace('ユーティリティ', 'UT')}<b class="num">${dist(c)}</b></span>`).join('');
   const step = Math.round((dist(by('5I')) - dist(by('9I'))) / 4);
@@ -24,7 +24,7 @@ const guideHtml = (tab, { mult, age }) => {
     hit: () => `<div class="moves">${move('下へ引く', 'M48 20V74M40 66l8 9 8-9', [48, 92])}${move('上へ振り抜く', 'M48 92V36M40 44l8-9 8 9', [48, 96])}${move('ずれると曲がる', 'M48 92L70 26', [48, 96], '<circle cx="71" cy="18" r="5" fill="#cf3a26"/>')}</div>
       <ol class="steps"><li><b>距離を見る。</b>左上の数字が、ピン（旗）までの距離。</li><li><b>クラブを選ぶ。</b>距離に合うクラブが、はじめから選ばれている。変えるときは下のクラブ名を押す。</li><li><b>向きを決める。</b>左右になぞる。地図を押して、狙う場所を選んでもよい。</li><li><b>引いて、振り抜く。</b>赤い「ピン」の印まで引き、そのまま上へ。白い輪へまっすぐ戻すと、芯に当たる。</li><li><b>グリーンではパター。</b>白い点が流れるほうへ曲がるので、反対側へ少しずらして狙う。</li></ol>
       <p class="note">はじめに選ばれるクラブは、坂の分を計算に入れてある。風は入っていないので、向かい風なら1つ長く、追い風なら1つ短くする。「ピン」の印は平らなときの目安。のぼりは少し長めに、くだりは少し短めに引く。</p>`,
-    club: () => `${arcs()}<p class="sub" style="margin-top:4px">${age}歳のあなたが、芯で打ったときに飛ぶ距離（Y）。</p>
+    club: () => `${arcs()}<p class="sub" style="margin-top:4px">${name}が、芯で打ったときに飛ぶ距離（Y）。</p>
       <ul class="kinds"><li><h3>ドライバー</h3><p>いちばん飛ぶ。使えるのは、最初の一打のティーだけ。落ちてからもよく転がる。ずれたときの曲がりも、いちばん大きい。</p><div>${ids(['1W'])}</div></li>
       <li><h3>ウッドとユーティリティ</h3><p>芝の上から遠くへ運ぶ。長いホールの二打目や、ドライバーでは池やバンカーに届いてしまうティーで使う。</p><div>${ids(['3W', '5W', '4U'])}</div></li>
       <li><h3>アイアン</h3><p>グリーンを狙うクラブ。番号が大きいほど高く上がり、飛ばないかわりに止まりやすい。番号が1つ変わると、約${step}Y変わる。</p><div>${ids(['5I', '6I', '7I', '8I', '9I'])}</div></li>

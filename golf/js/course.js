@@ -24,12 +24,12 @@ const ellipse = (e, x, z) => {
 
 const PAR_LEN = { 3: [118, 188], 4: [310, 405], 5: [455, 525] };
 
-function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
+function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20, wind = 1, to = 137 }) {
   const r = makeRng(seed);
   const pm = (a) => (r() - 0.5) * 2 * a;
   const [lo, hi] = PAR_LEN[par];
-  const range = site === 'range'; // 練習場：150Yにグリーン、まっすぐ平らに300mまで
-  const len = range ? 137 : Math.round(lerp(lo, hi, clamp(r() * 0.8 + diff * 0.05, 0, 1)) * mult);
+  const range = site === 'range'; // 打ちっぱなし：to（m）の先にグリーン、まっすぐ平らに300mまで
+  const len = range ? to : Math.round(lerp(lo, hi, clamp(r() * 0.8 + diff * 0.05, 0, 1)) * mult);
   const bend = par === 3 ? 0 : (r() < 0.5 ? -1 : 1) * len * lerp(0.05, 0.2 + diff * 0.03, r());
   const half = range ? 30 : Math.max(9, 17 - diff * 1.5);
 
@@ -149,7 +149,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
 
   const stimp = Math.round((8 + diff * 0.55 + r() * 0.8) * 2) / 2;
   const wa = r() * Math.PI * 2;
-  const ws = site === 'river' ? 0.5 + r() * 2.5 : (1.4 + r() * (3.2 + diff * 0.9)) * (site === 'links' ? 1.2 : 1);
+  const ws = Math.max(0.05, wind * (site === 'river' ? 0.5 + r() * 2.5 : (1.4 + r() * (3.2 + diff * 0.9)) * (site === 'links' ? 1.2 : 1)));
   return {
     seed, par, len, end, bend, half, line, fwFrom, green, pin, tilt, waters, strip, bunkers, trees, diff, site,
     wind: { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws },

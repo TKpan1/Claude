@@ -165,6 +165,14 @@ const holeName = (score, par) => {
 };
 const yen = man => man <= 0 ? '0円' : man >= 10000 ? Math.floor(man / 10000) + '億' + (man % 10000 ? (man % 10000).toLocaleString('ja-JP') + '万円' : '円') : man.toLocaleString('ja-JP') + '万円';
 
+// ---- 進路のない遊び方：コースを回る・打ちっぱなし ----
+const FREE = {
+  n: [[3, '3'], [6, '6'], [9, '9'], [18, '18']], site: [['park', '林間'], ['river', '河川敷'], ['links', '海沿い']], season: SEASONS.map((n, i) => [i, n]),
+  wind: [[0, 'なし'], [1, 'ふつう'], [1.5, '強い']], to: [[46, '50Y'], [91, '100Y'], [137, '150Y'], [183, '200Y']],
+  far: [[0.86, '200Y'], [1, '235Y'], [1.18, '275Y'], [0, 'いまの人生']], // ドライバーの飛距離。0 は続きの人生の自分
+};
+const FREE_PARS = { 3: [4, 3, 5], 6: [4, 3, 4, 5, 3, 4], 9: [4, 5, 4, 3, 4, 4, 3, 5, 4] };
+FREE_PARS[18] = FREE_PARS[9].concat([4, 4, 3, 5, 4, 4, 3, 4, 5]);
 const powerMult = (stage, lv) => AGE_MULT[stage] * (1 + 0.04 * lv);
 
 // 舞台の1ホールを作る。最後の河川敷は10歳のときと同じ地形になる
