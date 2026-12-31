@@ -84,11 +84,11 @@ const mountAll = (el, runs) => el.querySelectorAll('.runner').forEach(x => mount
 const LEGEND = '<p class="legend"><span><i></i>まだ</span><span><i class="l0"></i>忘れかけ</span><span><i class="l1"></i>あやしい</span><span><i class="l2"></i>だいたい</span><span><i class="l3"></i>覚えている</span></p>';
 function chapRow(c) {
   const qs = chQs(c.id), n = solved(c.id);
-  return `<div class="chap"><a href="#ch-${c.id}">${c.id}　${esc(c.t)}</a><button class="btn s" data-do="chq" data-c="${c.id}" aria-label="第${c.id}章の過去問を解く">過去問 ${n}/${qs.length}</button><div class="dots" aria-hidden="true">${dots(qs)}</div></div>`;
+  return `<div class="chap"><a href="#ch-${c.id}">${c.id}　${esc(c.t)}</a><button class="btn s" data-do="chq" data-c="${c.id}" aria-label="第${c.id}章の過去問を解く">過去問 ${n}/${qs.length}</button><div class="dots${qs.length > 26 ? ' many' : ''}" aria-hidden="true">${dots(qs)}</div></div>`;
 }
 const dots = qs => qs.map(q => `<i class="${level(qRec(q))}"></i>`).join('');
 const yearRow = y => `<div class="year"><b>${era(y)}</b><div class="dots" aria-hidden="true">${dots(yearQs(y, 'A'))}<i class="gap"></i>${dots(yearQs(y, 'B'))}</div>${['A', 'B'].map(k => `<button class="btn s" data-do="year" data-y="${y}" data-k="${k}" aria-label="${era(y)} 科目${k}を解く">科目${k} ${count(yearQs(y, k))}/${yearQs(y, k).length}</button>`).join('')}</div>`;
-const amRow = y => `<div class="year am"><b>${era(y)}</b><div class="dots" aria-hidden="true">${dots(yearQs(y))}</div><button class="btn s" data-do="year" data-y="${y}" data-k="M" aria-label="${era(y)} 午前を解く">午前 ${count(yearQs(y))}/${yearQs(y).length}</button></div>`;
+const amRow = y => `<div class="year am"><b>${era(y)}</b><div class="dots many" aria-hidden="true">${dots(yearQs(y))}</div><button class="btn s" data-do="year" data-y="${y}" data-k="M" aria-label="${era(y)} 午前を解く">午前 ${count(yearQs(y))}/${yearQs(y).length}</button></div>`;
 const yearList = () => `<div class="years"><h3>科目A・科目B</h3>${YEARS().filter(y => !isAm(y)).map(yearRow).join('')}<h3>午前</h3><p class="muted">令和元年度までの試験です。IPA は、今の科目Aの出題範囲を「午前試験に準じる」としています。</p>${YEARS().filter(isAm).map(amRow).join('')}</div>`;
 const groups = () => [...new Set(CH.map(c => c.g))].map(g => [g, CH.filter(c => c.g === g)]);
 function home() {

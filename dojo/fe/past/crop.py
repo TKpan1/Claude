@@ -15,10 +15,12 @@ for line in open(f'{here}/figs-{exam}.txt', encoding='utf-8'):
     for e in w[6:]:
         l, t, r, b = map(int, e.split(',')); a[t:b, l:r] = 255
     a = np.clip((a[y0:y1, x0:x1] - 70) * 255 / 130, 0, 255)  # 紙の薄い灰色を白に、線を黒に寄せる
-    # スキャンの小さなごみを消す。近くにほかの線や点がある点（点線、コロンなど）は残す
+    # スキャンの小さなごみを消す。近くにほかの線や点がある点（点線、コロンなど）と、3つ以上並ぶ点（⋮ など）は残す
     ink = a < 170; lab, n = ndimage.label(ndimage.binary_dilation(ink, structure=np.ones((3, 3)), iterations=7))
+    dots, m = ndimage.label(ink, structure=np.ones((3, 3)))
+    group = np.bincount([lab[dots == j][0] for j in range(1, m + 1)], minlength=n + 1)  # まとまりごとの点の数
     for i, k in enumerate(ndimage.sum_labels(ink, lab, range(1, n + 1)) if n else []):
-        if k <= 14: a[lab == i + 1] = 255
+        if k <= 14 and group[i + 1] < 3: a[lab == i + 1] = 255
     ys, xs = np.where(a < 170)
     if not len(ys): print('空の図', w[0]); continue
     a = np.pad(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 8, constant_values=255)
