@@ -208,6 +208,12 @@ const View = (() => {
     g.save(); g.beginPath(); [...L, ...Rr].forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fillStyle = pal.fair; g.fill(); g.clip();
     g.globalAlpha = 0.13; for (let z = 0, i = 0; z > -h.len; z -= 9, i++) { g.fillStyle = i % 2 ? '#fff' : '#0e4a1c'; g.fillRect(-150, z - 9, 300, 9); }
     g.restore();
+    if (h.site === 'range') { // 練習場は芝を一面に張り、50ヤードごとに線と数字を入れる
+      g.fillStyle = pal.fair; g.fillRect(-h.half, -h.end, h.half * 2, h.end - 5); g.globalAlpha = 0.1; g.fillStyle = '#fff'; for (let i = 0; i < 34; i += 2) g.fillRect(-h.half, -5 - (i + 1) * 9, h.half * 2, 9);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 9px "Barlow Condensed",sans-serif';
+      for (let y = 50; y <= 300; y += 50) { const z = -y / YD; g.globalAlpha = 0.75; g.fillRect(-h.half, z - 0.25, h.half * 2, 0.5); g.globalAlpha = 0.9; for (const x of [-19, 19]) { g.save(); g.translate(x, z + 7.5); g.scale(1, 1.7); g.fillText(y, 0, 0); g.restore(); } }
+      g.globalAlpha = 1;
+    }
     for (const w of h.waters) { E(w, 1.13); g.fillStyle = '#c9b887'; g.fill(); E(w, 1.02); g.fillStyle = '#2f6f86'; g.fill(); }
     if (h.strip) { const s = h.strip, w = 3000; g.fillStyle = h.site === 'links' ? '#ead9a8' : '#cbbd95'; g.fillRect(s.side > 0 ? s.x - 5 : -s.x + 5 - w, z0 - 10, w, 4000); g.fillStyle = h.site === 'links' ? '#1f6f8f' : '#4a8ea3'; g.fillRect(s.side > 0 ? s.x : -s.x - w, z0 - 10, w, 4000); }
     // 木かげ
@@ -241,9 +247,9 @@ const View = (() => {
     };
     const wide = 95 + Math.abs(h.bend) / 2, near = h.bunkers.filter(b => Math.hypot(b.x - h.green.x, b.z - h.green.z) > 40);
     const xs = [-900, -600, -420, -300, -220, -160, ...lines(-wide, wide, 5, [[0, 20, 0.8], ...near.map(b => [b.x, 8, 1.2]), ...(h.strip ? [[h.strip.x * h.strip.side, 10, 1.5]] : [])]), 160, 220, 300, 420, 600, 900].filter((v, i, a) => !i || v > a[i - 1]);
-    const zs = [-h.len - 900, -h.len - 600, -h.len - 400, -h.len - 260, -h.len - 170, ...lines(-h.len - 110, 40, 5, [[-h.len, 23, 0.8], [0, 7, 1], ...near.map(b => [b.z, 10, 1.4])]), 70, 120, 220, 400, 700];
+    const zs = [-h.end - 900, -h.end - 600, -h.end - 400, -h.end - 260, -h.end - 170, ...lines(-h.end - 110, 40, 5, [[-h.len, 23, 0.8], [0, 7, 1], ...near.map(b => [b.z, 10, 1.4])]), 70, 120, 220, 400, 700];
     const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = [];
-    const bx = { x0: -wide, z0: -h.len - 90, w: wide * 2, l: h.len + 130 };
+    const bx = { x0: -wide, z0: -h.end - 90, w: wide * 2, l: h.end + 130 };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, x = xs[i], z = zs[j]; pos.set([x, h.height(x, z), z], k * 3); uv.set([(x - bx.x0) / bx.w, 1 - (z - bx.z0) / bx.l], k * 2);
       if (i && j) idx.push(k - nx - 1, k - 1, k - nx, k - nx, k - 1, k);

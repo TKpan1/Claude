@@ -51,10 +51,13 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 details{margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}summary{font-weight:700;padding:11px 0;cursor:pointer}
 .scroll{overflow-x:auto;padding-bottom:10px}table{border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:right;padding:5px 10px 5px 0;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--sub);vertical-align:bottom}th small{display:block;font-weight:500;font-size:13px}td.num{font-size:18px}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}tr:last-child td{border-bottom:0}
 
+.lag{display:grid;gap:4px;margin-top:14px;font-weight:700}.lag b{font-size:22px}.lag small{font-size:14px;color:var(--sub);font-weight:500}.lag input{width:100%;height:32px;margin:0;accent-color:var(--frame)}
+
 /* タイトル */
 #title{position:fixed;inset:0;pointer-events:none}#title button{pointer-events:auto}
-#title h1{position:absolute;top:clamp(20px,5vh,48px);right:clamp(18px,6vw,96px);margin:0;writing-mode:vertical-rl;font:800 clamp(52px,min(11.2vh,19vw),104px)/1 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif;letter-spacing:.02em;color:#fff;text-shadow:0 4px 0 rgba(14,75,52,.75);white-space:nowrap}
+#title h1{position:absolute;top:clamp(20px,5vh,48px);right:clamp(18px,6vw,96px);margin:0;writing-mode:vertical-rl;font:800 clamp(76px,min(17vh,27vw),168px)/1 'Shippori Mincho B1','Hiragino Mincho ProN','Noto Serif JP',serif;letter-spacing:.02em;color:#fff;text-shadow:0 4px 0 rgba(14,75,52,.75);white-space:nowrap}
 .start{position:absolute;left:var(--pad);bottom:clamp(18px,5vh,56px);width:min(330px,calc(100% - 32px));display:grid;gap:9px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:9px}.two button{padding-inline:8px}
 .start p{margin:0 0 6px;color:#fff;font-weight:700;font-size:17px;line-height:1.6;text-shadow:0 1px 6px rgba(8,40,30,.85),0 0 2px rgba(8,40,30,.6)}
 @media(min-width:760px){.start{left:clamp(32px,6vw,96px)}}
 

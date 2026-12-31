@@ -28,9 +28,10 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
   const r = makeRng(seed);
   const pm = (a) => (r() - 0.5) * 2 * a;
   const [lo, hi] = PAR_LEN[par];
-  const len = Math.round(lerp(lo, hi, clamp(r() * 0.8 + diff * 0.05, 0, 1)) * mult);
+  const range = site === 'range'; // 練習場：150Yにグリーン、まっすぐ平らに300mまで
+  const len = range ? 137 : Math.round(lerp(lo, hi, clamp(r() * 0.8 + diff * 0.05, 0, 1)) * mult);
   const bend = par === 3 ? 0 : (r() < 0.5 ? -1 : 1) * len * lerp(0.05, 0.2 + diff * 0.03, r());
-  const half = Math.max(9, 17 - diff * 1.5);
+  const half = range ? 30 : Math.max(9, 17 - diff * 1.5);
 
   // フェアウェイ中心線（2次ベジェ）
   const line = [];
@@ -56,14 +57,14 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
   let strip = null;
   if (site === 'river') strip = { side: 1, x: 40 + r() * 6 };
   if (site === 'links') strip = { side: -1, x: 44 + r() * 6 + Math.max(0, -bend / 2) };
-  if (site !== 'river' && r() < 0.18 + diff * 0.13) {
+  if (!range && site !== 'river' && r() < 0.18 + diff * 0.13) {
     if (par === 3) waters.push({ x: pm(6), z: -len * (0.52 + r() * 0.1), rx: 20 + r() * 8, rz: Math.min(16, len * 0.16), rot: pm(0.3) });
     else {
       const t = 0.5 + r() * 0.2, s = bend > 0 ? 1 : -1;
       waters.push({ x: centerX(-len * t) + s * (half + 11), z: -len * t, rx: 13, rz: 26, rot: pm(0.25) });
     }
   }
-  const nb = site === 'river' ? (r() < 0.6 ? 1 : 0) : 1 + Math.min(3, Math.floor(r() * 1.6 + diff * 0.6));
+  const nb = range ? 0 : site === 'river' ? (r() < 0.6 ? 1 : 0) : 1 + Math.min(3, Math.floor(r() * 1.6 + diff * 0.6));
   for (let i = 0; i < nb; i++) {
     const a = r() * Math.PI * 2;
     bunkers.push({
@@ -76,7 +77,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
     bunkers.push({ x: centerX(z) + (r() < 0.5 ? -1 : 1) * (half + 1), z, rx: 4.5 + r() * 2, rz: 7 + r() * 3, rot: pm(0.5), depth: 0.6 });
   }
 
-  const elev = pm(1.2 + diff * 1.1), hillA = 0.5 + diff * 0.35;
+  const elev = range ? 0 : pm(1.2 + diff * 1.1), hillA = range ? 0.06 : 0.5 + diff * 0.35;
   const p1 = r() * 6, p2 = r() * 6, p3 = r() * 6;
   const base = (x, z) => {
     const dg = Math.hypot(x - green.x, z - green.z), gw = 1 - smooth(15, 44, dg);
@@ -114,6 +115,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
   };
 
   const roughHalf = half + 13, obHalf = half + 42;
+  const end = range ? 300 : len;
   const surf = (x, z) => {
     if (inStrip(x)) return 'water';
     for (const w of waters) if (ellipse(w, x, z) < 1) return 'water';
@@ -123,14 +125,14 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
     if (g < 1.14) return 'fringe';
     if (Math.abs(x) < 4.5 && Math.abs(z) < 5) return 'tee';
     const off = Math.abs(x - centerX(z)), t = -z / len;
-    if (t >= fwFrom && t <= 1 && off < half) return 'fairway';
-    if (z > 40 || z < -len - 48 || off > obHalf) return 'ob';
+    if ((range ? z < -5 && z > -end : t >= fwFrom && t <= 1) && off < half) return 'fairway';
+    if (z > 40 || z < -end - 48 || off > obHalf) return 'ob';
     return off < roughHalf ? 'rough' : 'deep';
   };
 
   const trees = [];
   const dens = site === 'river' ? 0.28 : site === 'links' ? 0.16 : 0.62;
-  for (let z = 26; z > -len - 62; z -= 5.5) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
+  for (let z = 26; z > -end - 62; z -= 5.5) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
     if (r() > dens) continue;
     const x = centerX(z) + s * (roughHalf + 3 + k * 13 + r() * 12), zz = z + pm(3);
     if (z > -12 && Math.abs(x) < 24) continue;
@@ -140,7 +142,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
     trees.push({ x, z: zz, h: 6 + r() * 6.5, r: 1.9 + r() * 1.5, kind: r() < 0.3 ? 1 : 0, tone: r() });
   }
   for (let i = 0; i < (site === 'links' ? 5 : 14); i++) {
-    const x = pm(52), z = -len - 30 - r() * 22;
+    const x = pm(52), z = -end - 30 - r() * 22;
     if (inStrip(x + (strip ? strip.side * 7 : 0))) continue;
     trees.push({ x, z, h: 7 + r() * 7, r: 2.2 + r() * 1.6, kind: r() < 0.4 ? 1 : 0, tone: r() });
   }
@@ -149,7 +151,7 @@ function makeHole({ seed, par, mult = 1, diff = 1, site = 'park', temp = 20 }) {
   const wa = r() * Math.PI * 2;
   const ws = site === 'river' ? 0.5 + r() * 2.5 : (1.4 + r() * (3.2 + diff * 0.9)) * (site === 'links' ? 1.2 : 1);
   return {
-    seed, par, len, bend, half, line, fwFrom, green, pin, tilt, waters, strip, bunkers, trees, diff, site,
+    seed, par, len, end, bend, half, line, fwFrom, green, pin, tilt, waters, strip, bunkers, trees, diff, site,
     wind: { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws },
     temp, stimp, greenDecel: 5.49 / stimp, // スティンプ（フィート）から減速を出す
     height, grad, surf, centerX,
