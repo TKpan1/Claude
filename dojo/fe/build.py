@@ -169,6 +169,18 @@ for f in os.listdir(os.path.join(HERE, 'site', 'fig')):
 if blank: print('理由のない選択肢:', '、'.join(blank))
 
 
+def check_tables(where, text, need_head):
+    """続いた表の行には、見出しの区切りが2行目に1つだけあること"""
+    for t in re.findall(r'(?:^\|.*(?:\n|$))+', re.sub(r'```.*?```', '', text, flags=re.S), re.M):
+        at = [i for i, l in enumerate(t.splitlines()) if re.fullmatch(r'\|[\s:|-]+\|?', l)]
+        if at != [1] and (at or need_head): errors.append(f'{where}: 表の形が崩れている {t.splitlines()[0]}')
+
+
+for c in chapters:
+    for s in c['secs']: check_tables(f"{c['id']} {s['h']}", s['b'], True)
+for q in past + questions: check_tables(q['id'], q['q'], False); check_tables(q['id'], q['x'], False)
+
+
 def dump(name, rows):
     with open(os.path.join(HERE, 'site', name), 'w', encoding='utf-8') as f:
         f.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows) + '\n]\n')

@@ -1,9 +1,9 @@
 // 原稿の簡単な記法を HTML にする：段落、**太字**、`コード`、~下付き~、【空欄】、表（行頭 |）、箇条書き、番号付き、``` コード、図（>flow >bars >cells >tree）、画像、::: で囲んだ資料
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]{1,4})~/g, '<sub>$1</sub>').replace(/【([　a-z]\d?)】/g, (_, n) => `<span class="blank">${n === '　' ? '空欄' : n}</span>`).replace(/⏎/g, '<br>');
-// 画像は3倍の細かさ（216dpi）で切り抜いてあるので、半分の大きさで表示する
+// 画像は細かく切り抜いてあるので、半分の大きさで表示する
 const IMG = /^!\[(.*)\]\((\S+) (\d+)x(\d+)\)$/;
-const picture = m => `<span class="fig"><img src="fig/${m[2]}.png" alt="${esc(m[1])}" width="${Math.round(m[3] / 2)}" height="${Math.round(m[4] / 2)}" style="--w:${Math.round(m[3] / 2)}px"></span>`;
+const picture = m => `<span class="fig"><img src="fig/${m[2]}.png" alt="${esc(m[1])}" width="${Math.round(m[3] / 2)}" height="${Math.round(m[4] / 2)}"></span>`;
 
 function figure(kind, arg) {
   if (kind === 'flow') return `<div class="flow">${arg.split('→').map(x => `<span>${inline(x.trim())}</span>`).join('<i aria-label="次に">→</i>')}</div>`;
