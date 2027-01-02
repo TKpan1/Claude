@@ -2,7 +2,7 @@
 
 /* ---- 色 ----
    白と黒をそのまま使わず、少し近づけて、長く読んでもまぶしくないようにする。
-   色を使うのは、用語と図の強調（key）、コード（k〜c）、実行中の行（hot）だけ */
+   色を使うのは、用語と図の強調（key）、正誤（ok と no）、コード（k〜c）、実行中の行（hot）だけ */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fafafa, #1b1b1b);
@@ -13,6 +13,8 @@
   --key: light-dark(#1d5b8f, #8dbfe8);
   --tint: color-mix(in srgb, var(--key) 11%, var(--bg));
   --hot: light-dark(#b0402f, #f0a08e);
+  --ok: light-dark(#3a6b53, #9cc0aa);
+  --no: light-dark(#97524a, #d9a79f);
 
   --k: light-dark(#1f4fbf, #7fb0e6);
   --q: light-dark(#8a2da5, #c99ac6);
@@ -65,6 +67,8 @@ code { font-family: var(--mono); font-size: 0.93em; overflow-wrap: anywhere; }
 u { text-underline-offset: 0.25em; }
 sup, sub { line-height: 1; }
 [hidden] { display: none !important; }
+/* 読み上げだけに使う文字 */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--key); outline-offset: 2px; }
 main { min-height: 80vh; }
 main:focus { outline: 0; }

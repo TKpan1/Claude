@@ -17,7 +17,7 @@ import {
   yearQs,
 } from '../learn.js';
 import { ACT, everySecond, go, onKeys, stopTimer } from '../nav.js';
-import { KEYS, choicesHtml, missRow, plainQ, source } from '../parts.js';
+import { KEYS, choicesHtml, missRow, plainQ, sheet, source } from '../parts.js';
 import { esc } from '../inline.js';
 import { rich } from '../text.js';
 import { Trail } from '../trail.js';
@@ -126,22 +126,30 @@ function gradeExam(x) {
     const a = x.ans[id];
     return a != null && a !== '' && (q.ch ? a === rightOf(q) : rightInput(q, a));
   };
+  const answered = id => x.ans[id] != null && x.ans[id] !== '';
   const good = x.ids.filter(ok);
   const miss = x.ids.filter(id => !ok(id));
   const sec = Math.round((Math.min(Date.now(), x.end) - x.start) / 1000);
   // 答えていない問題は、間違いとして記録しない
-  const did = x.ids.filter(id => x.ans[id] != null && x.ans[id] !== '');
+  const did = x.ids.filter(answered);
   for (const id of did) setRec('q', Q[id].c, id, graded(qRec(Q[id]), ok(id) ? 3 : 1));
   addDay(did.length, good.length, sec);
   store.put('ex-' + x.start, { kind: x.kind, y: x.y || 0, n: x.ids.length, ok: good.length, sec });
   store.put('exam', null);
-  result = { x, good, miss, sec, skip: x.ids.length - did.length };
+  result = {
+    x,
+    good,
+    miss,
+    sec,
+    skip: x.ids.length - did.length,
+    okOf: id => (answered(id) ? ok(id) : null),
+  };
   examResult();
   scrollTo(0, 0);
 }
 function examResult() {
-  const { x, good, miss, sec, skip } = result;
-  main.innerHTML = `<div class="wrap quiz result"><p class="muted tight">${examName(x)}の練習</p><h1>答え合わせ</h1><p class="big">${good.length}<small> / ${x.ids.length}問 正解</small></p><p>かかった時間は${Math.floor(sec / 60)}分${sec % 60}秒です。本番の点数は問題ごとの難しさから計算されるので、この正解数から本番の点数は分かりません。${skip ? `答えなかった${skip}問は、学習の記録には入れていません。` : ''}</p>
+  const { x, good, miss, sec, skip, okOf } = result;
+  main.innerHTML = `<div class="wrap quiz result"><p class="muted tight">${examName(x)}の練習</p><h1>答え合わせ</h1><p class="big">${good.length}<small> / ${x.ids.length}問 正解</small></p>${sheet(x.ids, okOf)}<p>かかった時間は${Math.floor(sec / 60)}分${sec % 60}秒です。本番の点数は問題ごとの難しさから計算されるので、この正解数から本番の点数は分かりません。${skip ? `答えなかった${skip}問は、学習の記録には入れていません。` : ''}</p>
     ${miss.length ? `<h2>${skip ? '間違えた問題と答えなかった問題' : '間違えた問題'}</h2>${miss.map(missRow).join('')}` : ''}<div class="acts"><a class="btn main" href="#home">ホームへ</a></div></div>`;
 }
 

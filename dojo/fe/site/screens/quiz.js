@@ -25,7 +25,7 @@ import {
   yearQs,
 } from '../learn.js';
 import { ACT, go, onKeys, route } from '../nav.js';
-import { KEYS, LETTER, choicesHtml, missRow, mountAll, plainQ, source } from '../parts.js';
+import { KEYS, LETTER, choicesHtml, missRow, mountAll, plainQ, sheet, sign, source } from '../parts.js';
 import { esc, inline } from '../inline.js';
 import { rich } from '../text.js';
 import { Trail } from '../trail.js';
@@ -109,10 +109,10 @@ export function quiz() {
   const runs = [];
   main.innerHTML = `<div class="wrap quiz"><div class="qhead"><b>${esc(run.title)}</b><span>${at + 1} / ${list.length}問${redo ? '（もう一度）' : ''}</span><div class="prog"><i style="width:${(at / list.length) * 100}%"></i></div><button class="btn s" id="quit">中断する</button></div>
     <p class="muted tight">${[q.y ? nameOf(q) : run.title.startsWith('第') ? '' : `第${q.c}章 ${esc(ch.t)}`, r?.t ? `前に${r.n}回解いて${r.w}回間違い` : ''].filter(Boolean).join('・') || '初めての問題'}</p>
-    <div class="qtext">${rich(plainQ(q.q))}</div>${source(q)}
-    ${q.ch ? choicesHtml(q, V.order, V) : `<div class="typed"><input id="typed" data-key inputmode="${/^[\d.\-]+$/.test(q.ans[0]) ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" aria-label="答え" value="${esc(V.text)}" ${V.done ? 'disabled' : ''}>${q.unit ? `<b>${esc(q.unit)}</b>` : ''}</div>`}
+    <div class="qtext">${rich(plainQ(q.q))}</div>${source(q)}${V.done ? verdict(q, redo) : ''}
+    ${q.ch ? choicesHtml(q, V.order, V) : `<div class="typed${V.done && !V.give ? (V.ok ? ' right' : ' wrong') : ''}"><input id="typed" data-key inputmode="${/^[\d.\-]+$/.test(q.ans[0]) ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" aria-label="答え" value="${esc(V.text)}" ${V.done ? 'disabled' : ''}>${q.unit ? `<b>${esc(q.unit)}</b>` : ''}</div>`}
     ${V.done ? '' : `<div class="acts stick"><button class="btn main" id="answer">解答する</button><label class="chk"><input type="checkbox" id="unsure" ${V.unsure ? 'checked' : ''}>自信がない</label><button class="btn push" id="giveup">分からない</button></div>`}
-    ${V.done ? after(q, run, redo, runs) : ''}</div>`;
+    ${V.done ? after(q, run, runs) : ''}</div>`;
   $('#quit').onclick = () => go('home');
   if (V.done) {
     mountAll(main, runs);
@@ -185,13 +185,34 @@ function judge(q, run, redo, give) {
   addDay(V.undo.n, V.undo.ok, sec);
   P = null;
   quiz();
-  $('#verdict').scrollIntoView({ block: 'nearest' });
+  showVerdict();
   $('#next').focus({ preventScroll: true });
 }
-function after(q, run, redo, runs) {
+// 判定は選択肢の上に出す。選択肢まで1画面に収まらないときは、判定が画面の上に来るところまで動かす
+function showVerdict() {
+  const v = $('#verdict');
+  const bar = main.querySelector('.acts.stick').getBoundingClientRect().height;
+  const end = (main.querySelector('.choices') || main.querySelector('.typed')).getBoundingClientRect().bottom;
+  if (v.getBoundingClientRect().top < $('.top').offsetHeight || end > innerHeight - bar)
+    v.scrollIntoView({ block: 'start' });
+}
+function verdict(q, redo) {
+  const r = qRec(q);
+  const days = r ? Math.max(0, (r.t + r.S * DAY - Date.now()) / DAY) : 0;
+  const answer = `正解は${q.ch ? LETTER[V.order.indexOf(rightOf(q))] : esc(q.ans[0] + (q.unit || ''))}`;
+  const again = 'この回の最後にもう一度出します';
+  const note = V.ok
+    ? redo
+      ? '覚え直せました'
+      : `次は${days < 1 ? '今日か明日' : `約${Math.round(days)}日後`}に出します`
+    : V.give
+      ? again
+      : `${answer}。${again}`;
+  return `<p class="verdict ${V.ok ? 'ok' : V.give ? '' : 'no'}" id="verdict" role="status">${V.give ? '' : sign(V.ok)}<b>${V.ok ? '正解' : V.give ? answer : '不正解'}</b> <small>${note}</small></p>`;
+}
+function after(q, run, runs) {
   const r = qRec(q);
   const sec = secOf(q);
-  const days = r ? Math.max(0, (r.t + r.S * DAY - Date.now()) / DAY) : 0;
   const code = q.run
     ? '```pseudo run=' + q.run.call + '\n' + q.run.src + '\n```'
     : q.call != null
@@ -199,8 +220,7 @@ function after(q, run, redo, runs) {
       : /```pseudo run=/.test(q.q)
         ? q.q.match(/```pseudo run=[\s\S]*?\n```/)[0]
         : '';
-  return `<p class="verdict ${V.ok ? 'yes' : 'no'}" id="verdict" role="status">${V.ok ? '正解' : V.give ? (q.ch ? `正解は${LETTER[V.order.indexOf(rightOf(q))]}` : `正解は${esc(q.ans[0])}`) : '不正解'}<small>${V.ok ? (redo ? '覚え直せました' : `次は${days < 1 ? '今日か明日' : `約${Math.round(days)}日後`}に出します`) : 'この回の最後にもう一度出します'}</small></p>
-    ${q.x ? `<div class="why">${q.now ? `<div class="changed"><b>出題のあとで変わったこと</b>${inline(q.now)}</div>` : ''}${q.ans ? `<p><b>答え：${esc(q.ans[0])}${esc(q.unit || '')}</b></p>` : ''}${rich(q.x)}</div>` : ''}
+  return `${q.x ? `<div class="why">${q.now ? `<div class="changed"><b>出題のあとで変わったこと</b>${inline(q.now)}</div>` : ''}${q.ans ? `<p><b>答え：${esc(q.ans[0])}${esc(q.unit || '')}</b></p>` : ''}${rich(q.x)}</div>` : ''}
     ${code ? `<details class="more" open><summary>${q.run && /```pseudo[^`]*【/.test(q.q) ? '空欄に正解を入れて動かす' : 'プログラムを動かして確かめる'}</summary>${rich(code, runs)}</details>` : ''}
     ${sec ? `<details class="more"><summary>解説を読み直す：${esc(sec.h)}</summary>${rich(sec.b, runs, true)}<p><a href="#ch-${q.c}-${q.s + 1}">第${q.c}章を開く</a></p></details>` : ''}
     <details class="more" ${r?.m ? 'open' : ''}><summary>自分用のメモ</summary><textarea id="memo" placeholder="覚え方、間違えた理由など" aria-label="自分用のメモ">${esc(r?.m || '')}</textarea></details>
@@ -276,7 +296,7 @@ function finish(run) {
       quiz();
       scrollTo(0, 0);
     });
-  main.innerHTML = `<div class="wrap quiz result"><p class="muted tight">${esc(run.title)}</p><h1>終わりました</h1><p class="big">${ids.length - miss.length}<small> / ${ids.length}問 正解</small></p>
+  main.innerHTML = `<div class="wrap quiz result"><p class="muted tight">${esc(run.title)}</p><h1>終わりました</h1><p class="big">${ids.length - miss.length}<small> / ${ids.length}問 正解</small></p>${one ? '' : sheet(ids, id => !!run.res[id])}
     ${miss.length ? `<h2>間違えた問題</h2>${miss.map(missRow).join('')}` : '<p>全問正解です。</p>'}
     <div class="acts">${UP ? '<button class="btn main" data-do="up">結果に戻る</button>' : ''}<a class="btn${UP ? '' : ' main'}" href="#home">ホームへ</a>${one ? `<a class="btn" href="#ch-${one.c}-${one.s + 1}">第${one.c}章の解説へ</a>` : ''}${run.from && !one ? `<a class="btn" href="#${run.from}">解説に戻る</a>` : ''}${nx && !one ? `<a class="btn" href="#ch-${nx.id}">第${nx.id}章を読む</a>` : ''}${due ? `<button class="btn" data-do="review">復習 ${due}問</button>` : ''}</div></div>`;
   main.focus({ preventScroll: true });

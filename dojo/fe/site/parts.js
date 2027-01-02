@@ -47,6 +47,22 @@ export const yearList = () =>
     )}<h3>午前</h3><p class="muted">令和元年度までの試験です。IPA は、今の科目Aの出題範囲を「午前試験に準じる」としています。</p>${YEARS().filter(isAm).map(amRow).join('')}</div>`;
 export const groups = () => [...new Set(CH.map(c => c.g))].map(g => [g, CH.filter(c => c.g === g)]);
 
+// ---- 正誤の印 ----
+// true は○、false は×、ほかは答えなかったことを示す横線。色だけに頼らず、形でも見分けられるようにする
+const SHAPE = { true: '<circle cx="12" cy="12" r="8.5"/>', false: '<path d="M5 5l14 14M19 5L5 19"/>' };
+export const sign = ok =>
+  `<svg class="sign ${{ true: 'ok', false: 'no' }[ok] || ''}" viewBox="0 0 24 24" aria-hidden="true">${SHAPE[ok] || '<path d="M6 12h12"/>'}</svg>`;
+// どの問題が合っていたかの一覧。1つの年度だけなら公式の問題番号、まざっていれば出た順の番号を付ける
+export const sheet = (ids, okOf) => {
+  const oneYear = Q[ids[0]].y && new Set(ids.map(id => Q[id].y + Q[id].k)).size === 1;
+  return `<ol class="sheet">${ids
+    .map((id, i) => {
+      const ok = okOf(id);
+      return `<li><span>${oneYear ? Q[id].n : i + 1}</span>${sign(ok)}<span class="sr">${{ true: '正解', false: '不正解' }[ok] || '答えなし'}</span></li>`;
+    })
+    .join('')}</ol>`;
+};
+
 // ---- 選択肢 ----
 export const LETTER = 'アイウエオカキクケコ';
 export const KEYS = '1234567890';
@@ -66,8 +82,11 @@ export function choicesHtml(q, order, st) {
   return `<div class="choices" role="group" aria-label="選択肢">${order
     .map((k, i) => {
       const [t, w] = q.ch[k];
-      const cls = st.done ? (k === right ? ' right' : st.pick === k ? ' wrong' : '') : st.pick === k ? ' pick' : '';
-      return `<button class="ch${cls}" data-k="${k}" ${st.done ? 'disabled' : `aria-pressed="${st.pick === k}"`}><i>${LETTER[i]}</i>${choiceBody(q, t)}${st.done && (w || k === right || st.pick === k) ? `<em>${k === right ? '正解。' : st.pick === k ? 'あなたの答え。' : ''}${inline(w)}</em>` : ''}</button>`;
+      const mine = st.pick === k;
+      const ok = k === right;
+      const cls = st.done ? (ok ? ' right' : mine ? ' wrong' : ' rest') : mine ? ' pick' : '';
+      const label = ok ? '<b>正解</b>' : mine ? '<b>あなたの答え</b>' : '';
+      return `<button class="ch${cls}" data-k="${k}" ${st.done ? 'disabled' : `aria-pressed="${mine}"`}><i>${LETTER[i]}</i>${choiceBody(q, t)}${st.done && label ? sign(ok) : ''}${st.done && (w || label) ? `<em>${label}${inline(w)}</em>` : ''}</button>`;
     })
     .join('')}</div>`;
 }

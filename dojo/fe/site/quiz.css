@@ -37,25 +37,41 @@
   font-weight: 600;
 }
 .ch > em { grid-column: 2; color: var(--mute); font-size: 15px; font-style: normal; }
-.ch.pick, .ch.right { border-color: var(--ink); outline: 1px solid var(--ink); }
-:is(.ch.pick, .ch.right) > i { border-color: var(--ink); }
-.ch.wrong { border: 1.5px dashed var(--ink); }
-:is(.ch.right, .ch.wrong) > em { color: var(--ink); }
+.ch.pick { border-color: var(--ink); outline: 1px solid var(--ink); }
+.ch.pick > i { border-color: var(--ink); }
+.ch .sign { grid-column: 3; grid-row: 1; width: 26px; height: 26px; }
+.ch.right { --judge: var(--ok); }
+.ch.wrong { --judge: var(--no); }
+:is(.ch.right, .ch.wrong) { grid-template-columns: auto minmax(0, 1fr) auto; border-color: var(--judge); box-shadow: inset 0 0 0 1px var(--judge); }
+:is(.ch.right, .ch.wrong) > i { border-color: var(--judge); background: var(--judge); color: var(--bg); }
+:is(.ch.right, .ch.wrong) > em { grid-column: 2 / -1; color: var(--ink); }
+:is(.ch.right, .ch.wrong) > em b { margin-right: 0.7em; color: var(--judge); }
+.ch.rest { border-color: var(--line); color: var(--mute); }
+.ch.rest > i { border-color: var(--line); }
 .pair { display: flex; flex-wrap: wrap; gap: 4px 26px; }
 .pair > span { flex: 1 1 9em; }
 .pair small { display: inline-block; margin-right: 8px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--mute); font-size: 13px; }
 .typed { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .typed input { width: 9em; min-height: 52px; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 14px; font-size: 20px; font-weight: 600; }
+.typed.right input { border-color: var(--ok); color: var(--ok); }
+.typed.wrong input { border-color: var(--no); color: var(--no); }
 @media (hover: hover) {
   .ch:hover:not(:disabled) { border-color: var(--ink); }
 }
 
 /* ---- 答え合わせ ---- */
-.verdict { margin: 26px 0 8px; font: 700 24px var(--head); }
-.verdict small { margin-left: 12px; color: var(--mute); font: 400 15px var(--body); }
-.why { margin: 0 0 14px; padding: 18px 2px; border-block: 1px solid var(--gray); line-height: 1.9; }
+.sign { flex: none; width: 1em; height: 1em; fill: none; stroke: var(--mute); stroke-width: 2.6; stroke-linecap: round; }
+.sign.ok { stroke: var(--ok); }
+.sign.no { stroke: var(--no); }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 20px 0 14px; }
+.verdict .sign { width: 40px; height: 40px; }
+.verdict b { font: 700 26px/1.4 var(--head); }
+.verdict.ok b { color: var(--ok); }
+.verdict.no b { color: var(--no); }
+.verdict small { color: var(--mute); font-size: 15px; }
+.why { margin: 24px 0 14px; padding: 18px 2px; border-block: 1px solid var(--gray); line-height: 1.9; }
 .why p:last-child { margin: 0; }
-.sure { margin-top: 14px; }
+:is(.choices, .typed) + .more { margin-top: 24px; }
 .changed { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .changed b { display: block; }
 .more { margin: 0 0 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; }
@@ -66,6 +82,9 @@
 /* ---- 結果、用語カード、時間を計る練習 ---- */
 .big { margin: 8px 0; font: 700 clamp(40px, 7vw, 58px)/1.15 var(--head); }
 .big small { font-size: 0.5em; }
+.sheet { display: flex; flex-wrap: wrap; gap: 8px 4px; margin: 14px 0 20px; padding: 0; list-style: none; }
+.sheet li { position: relative; display: grid; justify-items: center; width: 28px; color: var(--mute); font-size: 12px; line-height: 1.4; }
+.sheet .sign { width: 20px; height: 20px; }
 .result h2 { margin: 26px 0 8px; }
 .term { padding: 44px 10px; border: 1px solid var(--gray); border-radius: 12px; font: 700 clamp(24px, 4.6vw, 34px)/1.4 var(--head); text-align: center; }
 .def { margin: 0; padding: 18px 4px; font-size: 18px; }

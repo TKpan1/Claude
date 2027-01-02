@@ -1,4 +1,4 @@
-// ページを実際に開いて操作し、エラー・横はみ出し・保存を確かめる。使い方: node check/page.js <solve|back|exam|am|lab|local|figs|look> <画像の保存先>
+// ページを実際に開いて操作し、エラー・横はみ出し・保存を確かめる。使い方: node check/page.js <solve|back|exam|am|lab|local|judge|figs|look> <画像の保存先>
 // look は、続けて <幅> <light|dark> <何番目/いくつに分けるか（例 1/3）>
 const { chromium } = require('playwright'),
   http = require('http'),
@@ -106,6 +106,8 @@ const fakeDb = () => {
       await p.waitForTimeout(400);
       return id;
     };
+    // 結果の画面に付いた○と×の数
+    const marks = () => p.evaluate(() => ['ok', 'no'].map(c => document.querySelectorAll('.sheet .' + c).length));
     if (part === 'solve') {
       // 1章を解き、誤答・取り消し・メモ・印・中断と再開・用語カードを試す
       await p.click('[data-do="chq"][data-c="01"]');
@@ -138,6 +140,7 @@ const fakeDb = () => {
       await p.click('#next');
       await p.waitForSelector('.big');
       assert.strictEqual((await p.textContent('.big')).replace(/\s/g, ''), `${n1 - 1}/${n1}問正解`);
+      assert.deepStrictEqual(await marks(), [n1 - 1, 1]);
       let db = await p.evaluate(() => window.__db);
       const r = db['m-01'].q[first];
       assert(r.w === 1 && r.b === 1 && r.m === '覚え方のメモ' && r.S === 0.3, JSON.stringify(r));
@@ -379,6 +382,8 @@ const fakeDb = () => {
       await p.waitForSelector('.big');
       assert(/答えなかった79問/.test(await p.textContent('main')));
       assert.strictEqual((await p.textContent('.big')).replace(/\s/g, ''), '1/80問正解');
+      assert.deepStrictEqual(await marks(), [1, 0]);
+      assert.strictEqual(await p.locator('.sheet li').count(), 80);
       const d = await p.evaluate(() => window.__db),
         seen = Object.entries(d)
           .filter(([k]) => k.startsWith('m-'))
@@ -414,6 +419,58 @@ const fakeDb = () => {
       await p2.waitForSelector('.qtext');
       assert(await p2.evaluate(() => localStorage['fed-m-15']));
     }
+  } else if (part === 'judge') {
+    // 答えた直後に、判定が上の帯と下のボタンに隠れず画面に見えるか。正解と選んだ答えに、それぞれの印が付くか
+    const list = QS.filter((q, i) => i % 23 === 0 || q.cols || q.ch?.[0][0].includes('![')).map(q => q.id);
+    const view = async (w, h, colorScheme) => {
+      const p = await page({ viewport: { width: w, height: h }, colorScheme });
+      for (const [n, id] of list.entries()) {
+        const q = QS.find(x => x.id === id);
+        const how = ['ng', 'ok', 'give'][n % 3];
+        const r = q.r ?? 0;
+        await p.evaluate(x => {
+          const e = document.createElement('button');
+          Object.assign(e.dataset, { do: 'one', q: x });
+          document.querySelector('#main').append(e);
+          e.click();
+        }, id);
+        await p.waitForSelector('#answer');
+        if (how === 'give') await p.click('#giveup');
+        else {
+          if (q.ch) await p.click(`.ch[data-k="${how === 'ok' ? r : r ? 0 : 1}"]`);
+          else await p.fill('#typed', how === 'ok' ? q.ans[0] : '99999');
+          await p.click('#answer');
+        }
+        await p.waitForSelector('#verdict');
+        const s = await p.evaluate(() => {
+          const box = e => document.querySelector(e).getBoundingClientRect();
+          const v = box('#verdict');
+          const count = e => document.querySelectorAll(e).length;
+          const bar =
+            getComputedStyle(document.querySelector('.acts.stick')).position === 'sticky'
+              ? box('.acts.stick').top
+              : innerHeight;
+          return {
+            seen: v.top >= box('.top').bottom - 1 && v.bottom <= bar + 1,
+            at: [v.top, v.bottom, bar].map(Math.round).join(),
+            marks: [
+              count('.verdict .ok'),
+              count('.verdict .no'),
+              count('.ch.right .ok'),
+              count('.ch.wrong .no'),
+            ].join(),
+          };
+        });
+        const want = [how === 'ok', how === 'ng', !!q.ch, !!q.ch && how === 'ng'].map(Number).join();
+        if (!s.seen) bad.push(`${w} ${id} ${how}: 判定が隠れている ${s.at}`);
+        if (s.marks !== want) bad.push(`${w} ${id} ${how}: 印が違う ${s.marks}（正しくは ${want}）`);
+        await over(p, `${w} ${id}`);
+        await p.evaluate(() => (location.hash = 'home'));
+        await p.waitForSelector('.map');
+      }
+      console.log(w, colorScheme, list.length + '問');
+    };
+    await Promise.all([view(360, 640, 'dark'), view(390, 800, 'light'), view(1280, 850, 'light')]);
   } else if (part === 'figs') {
     // 解説の図の文字が、図からはみ出したり、ほかの文字や枠に重なったりしていないか
     for (const w of [360, 390, 768, 1280]) {
