@@ -1,7 +1,8 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#121212);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#b0b0b0);--line:light-dark(#cfcfcf,#444);--s1:light-dark(#8a8a8a,#8a8a8a);--s2:light-dark(#1a66d0,#7db4ff);--ans:light-dark(#0b4fb8,#8fc0ff);--neg:light-dark(#b3261e,#ff9d8a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-look=light]{color-scheme:light}:root[data-look=dark]{color-scheme:dark}
+/* 表示する側は html の style に color-scheme を直接入れるので、選んだ明るさには !important が要る */
+:root[data-look=light]{color-scheme:light!important}:root[data-look=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 'Noto Sans JP',system-ui,'Hiragino Sans','Yu Gothic',sans-serif;overflow-x:clip;line-break:strict}

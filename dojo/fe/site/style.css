@@ -28,8 +28,9 @@
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
-:root[data-look='light'] { color-scheme: light; }
-:root[data-look='dark'] { color-scheme: dark; }
+/* 表示する側は html の style に color-scheme を直接入れるので、選んだ明るさには !important が要る */
+:root[data-look='light'] { color-scheme: light !important; }
+:root[data-look='dark'] { color-scheme: dark !important; }
 
 /* ---- 基本 ---- */
 * { box-sizing: border-box; min-width: 0; }

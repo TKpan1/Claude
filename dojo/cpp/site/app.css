@@ -3,7 +3,8 @@
 --k:light-dark(#0000e0,#569cd6);--q:light-dark(#a000c8,#c586c0);--t:light-dark(#1a6f8e,#4ec9b0);--f:light-dark(#795e26,#dcdcaa);--s:light-dark(#a31515,#ce9178);--n:light-dark(#08704a,#b5cea8);--c:light-dark(#3f7a1e,#7cb668);--hot:light-dark(#b3261e,#ff9d8a);--ptr:light-dark(#0b57d0,#7db4ff);
 --jp:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;--hd:"Zen Kaku Gothic New","Noto Sans JP","Hiragino Sans",sans-serif;--mono:"M PLUS 1 Code",ui-monospace,Menlo,Consolas,"Noto Sans JP",monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-look=light]{color-scheme:light}:root[data-look=dark]{color-scheme:dark}
+/* 表示する側は html の style に color-scheme を直接入れるので、選んだ明るさには !important が要る */
+:root[data-look=light]{color-scheme:light!important}:root[data-look=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:68px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 var(--jp);overflow-x:clip;line-break:strict}
