@@ -209,6 +209,27 @@ if ONLY:
     sys.exit(bool(errors))
 
 
+def check_sum(where, text):
+    """例の中の「数の式＝答え」を計算して確かめる。答えに「約」が付くときは、書いてあるけたまで合えばよい"""
+    for left, near, want, pct in re.findall(r'((?<![\d.])[\d.,()＋−×÷]*[＋−×÷][\d.,()＋−×÷]*)＝(約?)([\d.,]*\d)(％?)', text):
+        got = eval(left.replace(',', '').translate(str.maketrans('＋−×÷', '+-*/')), {'__builtins__': {}}) * (100 if pct else 1)
+        want = want.replace(',', '')
+        gap = .5 / 10 ** len(want.partition('.')[2]) if near else 1e-9 * max(1, abs(got))
+        if abs(got - float(want)) > gap: errors.append(f'{where}: {left}＝{want} は {got}')
+        else: sums_ok.append(where)
+
+
+# 式の一覧：章-節 | 名前 | 式 | 例。「# 」は区切りの見出し
+sums, sums_ok = [], []
+for line in open(os.path.join(HERE, 'content', 'sums.txt'), encoding='utf-8').read().splitlines():
+    if line.startswith('# '): sums.append({'g': line[2:], 'list': []}); continue
+    at, name, form, ex = line.split(' | ')
+    ch, k = at.split('-')
+    if not 1 <= int(k) <= nsec[ch]: errors.append(f'式の一覧 {name}: 解説の番号が範囲外')
+    check_sum(name, ex)
+    sums[-1]['list'].append([at, name, form, ex])
+
+
 def dump(name, rows):
     with open(os.path.join(HERE, 'site', name), 'w', encoding='utf-8') as f:
         f.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows) + '\n]\n')
@@ -216,11 +237,12 @@ def dump(name, rows):
 
 dump('chapters.json', chapters)
 dump('questions.json', past + questions)
+dump('sums.json', sums)
 with open(os.path.join(HERE, 'check', 'checks.json'), 'w', encoding='utf-8') as f:
     json.dump(checks, f, ensure_ascii=False, indent=0)
 with open(os.path.join(HERE, 'check', 'past_checks.json'), 'w', encoding='utf-8') as f:
     json.dump(past_checks, f, ensure_ascii=False, indent=0)
-print(f'{len(chapters)}章 公式{len(past)}問（午前{sum(q["k"] == "M" for q in past)}問） 自作{len(questions)}問 用語{sum(len(c["terms"]) for c in chapters)}語 検算{len(checks)}件')
+print(f'{len(chapters)}章 公式{len(past)}問（午前{sum(q["k"] == "M" for q in past)}問） 自作{len(questions)}問 用語{sum(len(c["terms"]) for c in chapters)}語 検算{len(checks)}件 式{sum(len(g["list"]) for g in sums)}（例の計算{len(sums_ok)}件）')
 code = 0
 for js in ('run_checks.js', 'run_past.js'):
     r = subprocess.run(['node', os.path.join(HERE, 'check', js)], capture_output=True, text=True)

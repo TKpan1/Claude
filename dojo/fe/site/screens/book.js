@@ -42,6 +42,7 @@ export function book() {
   main.innerHTML = `<div class="wrap"><h1>解説</h1>
     <p class="find"><input type="search" id="find" placeholder="言葉でさがす（例：正規化）" aria-label="解説と用語を言葉でさがす"></p>
     <div class="found" id="found" aria-live="polite"></div>
+    <p><a class="btn" href="#sums">計算の式をまとめて見る</a></p>
     <div class="index">${groups()
       .map(([g, list]) => `<section><h2>${esc(g)}</h2>${list.map(entry).join('')}</section>`)
       .join('')}</div></div>`;

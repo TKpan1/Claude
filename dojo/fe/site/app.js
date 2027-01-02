@@ -11,8 +11,9 @@ import { home } from './screens/home.js';
 import { lab } from './screens/lab.js';
 import { log } from './screens/log.js';
 import { quiz } from './screens/quiz.js';
+import { sums } from './screens/sums.js';
 
-Object.assign(PAGES, { home, book, ch: chapter, drill, quiz, cards, exam, lab, log });
+Object.assign(PAGES, { home, book, ch: chapter, drill, quiz, cards, exam, lab, log, sums });
 
 // 「戻る」で開き直せるのは、中身が残っている画面だけ
 const CAN = { '#quiz': () => !!store.get('run'), '#cards': hasCards, '#exam': hasExam };

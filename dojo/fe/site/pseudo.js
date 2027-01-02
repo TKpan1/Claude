@@ -222,6 +222,9 @@ function run(src, call) {
   bits = src.includes('8ビット型');
   // 8ビット型を使うプログラムでも、整数型の変数は10進数のまま見せる
   const whole = new Set(bits ? [...src.matchAll(/整数型\s*[:：]\s*([A-Za-z_]\w*(?:\s*[,，]\s*[A-Za-z_]\w*)*)/g)].flatMap(m => m[1].split(/\s*[,，]\s*/)) : []);
+  // 整数型を返す関数の戻り値も同じ
+  const tens = new Set([...src.matchAll(/[○〇]\s*整数型\s*[:：]\s*([A-Za-z_]\w*)/g)].map(m => m[1]));
+  const asBits = name => bits && !tens.has(name);
   let ast;
   try { ast = parse(src); } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps: [], out: '', error: e.message, line: e.line }; }
   const { funcs, top } = ast, steps = [], globals = {}, frames = []; let out = '', line = 0;
@@ -294,7 +297,7 @@ function run(src, call) {
       case 'swap': { const x = ev(s.a), y = ev(s.b); assign(s.a, y); assign(s.b, x); line = s.l; rec(s.l); return; }
       case 'out': { const v = ev(s.e); line = s.l; out += (out ? '\n' : '') + (typeof v === 'string' ? v : show(v)); rec(s.l); return; }
       case 'expr': ev(s.e); line = s.l; rec(s.l); return;
-      case 'ret': { const v = s.e ? ev(s.e) : undefined; line = s.l; rec(s.l, s.e ? `${show(v)} を返す` : '呼出し元に戻る'); return { v }; }
+      case 'ret': { const v = s.e ? ev(s.e) : undefined; line = s.l; rec(s.l, s.e ? `${show(v, asBits(frames.at(-1)?.name))} を返す` : '呼出し元に戻る'); return { v }; }
       case 'if': for (const a of s.arms) { line = a.l; if (!a.c) { rec(a.l); return exec(a.b); } const c = ev(a.c); line = a.l; rec(a.l, truth(c)); if (c) return exec(a.b); } return;
       case 'while': for (;;) { line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; const r = exec(s.b); if (r === BRK) return; if (r) return r; }
       case 'do': for (;;) { const r = exec(s.b); if (r === BRK) return; if (r) return r; line = s.l; const c = ev(s.c); rec(s.l, truth(c)); if (!c) return; }
@@ -315,7 +318,7 @@ function run(src, call) {
       if (b) { globals[a.trim()] = null; assign(parseExpr(a, null), ev(parseExpr(b, null))); value = undefined; } else value = ev(parseExpr(c, null));
     }
   } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps, out, bits, whole, error: e.message, line: e.line }; }
-  return { steps, out, value, bits, whole };
+  return { steps, out, value, bits, whole, valueBits: asBits(call.match(/([A-Za-z_]\w*)\s*[（(][^;；]*$/)?.[1]) };
 }
 if (typeof module !== 'undefined') module.exports = { run, parse, show };
 else globalThis.Pseudo = { run, show };

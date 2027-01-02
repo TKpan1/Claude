@@ -184,6 +184,14 @@ const fakeDb = () => {
       await p.waitForTimeout(300);
       assert(!(await p.isVisible('#secs')));
       assert.strictEqual(await p.textContent('.jump small'), '07-1');
+      // 式の一覧は、式を隠して1つずつ開ける
+      await p.goto(url + '#sums');
+      await p.check('#hide');
+      assert.strictEqual(await p.$$eval('.sums details[open]', x => x.length), 0);
+      await p.click('.sums summary');
+      assert(await p.isVisible('.sums .formula'));
+      await p.click('.sums details[open] a');
+      await p.waitForSelector('article');
     }
     if (part === 'back') {
       // 前の画面、前の問題、前の用語、結果の画面に戻れる

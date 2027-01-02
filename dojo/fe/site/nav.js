@@ -4,7 +4,7 @@ import { Trail } from './trail.js';
 
 export const PAGES = {};
 export const ACT = {};
-const TAB = { ch: 'book', quiz: 'drill', cards: 'drill', exam: 'drill' };
+const TAB = { ch: 'book', sums: 'book', quiz: 'drill', cards: 'drill', exam: 'drill' };
 
 // 行き先の名前。#ch-03-2 は第03章の2番目の節
 export function route() {

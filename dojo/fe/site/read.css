@@ -119,14 +119,14 @@
 .pasts i { flex: none; width: 12px; height: 12px; border: 1px solid var(--gray); border-radius: 3px; }
 summary::-webkit-details-marker { display: none; }
 summary { list-style: none; }
-:is(.toc, .more, .pasts details) > summary::before {
+:is(.toc, .more, .pasts details, .sums details) > summary::before {
   content: '';
   flex: none;
   border: 5px solid transparent;
   border-right-width: 0;
   border-left: 7px solid var(--mute);
 }
-:is(.toc, .more, .pasts details)[open] > summary::before { rotate: 90deg; }
+:is(.toc, .more, .pasts details, .sums details)[open] > summary::before { rotate: 90deg; }
 
 .terms div { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr); gap: 2px 20px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .terms dt { font-weight: 600; }
@@ -149,6 +149,14 @@ summary { list-style: none; }
 .fig { display: block; overflow-x: auto; margin: 4px 0 1em; }
 .fig img { display: block; max-width: 100%; height: auto; mix-blend-mode: multiply; }
 :root[data-dark] .fig img { filter: invert(1) brightness(0.86); mix-blend-mode: screen; }
+
+/* ---- 式の一覧 ---- */
+.sums { max-width: 860px; }
+.sums .chk { margin-top: 14px; }
+.sums details { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sums summary { display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; font-weight: 600; }
+.sums details > p { margin: 2px 0 0; padding-left: 18px; color: var(--mute); font-size: 15px; }
+.sums details > p.formula { color: var(--key); font-size: 17px; }
 
 /* ---- 図 ---- */
 .draw { margin: 1.3em 0 1.9em; line-height: 1.5; }

@@ -55,7 +55,7 @@ export function mountRunner(el, { src, call }, opt = {}) {
     const end = res.error
       ? `<p class="bad">${esc(res.error)}</p>`
       : last && steps.length
-        ? `<p class="note">終わり${res.value !== undefined ? `：返された値は ${esc(Pseudo.show(res.value, res.bits))}` : ''}</p>`
+        ? `<p class="note">終わり${res.value !== undefined ? `：返された値は ${esc(Pseudo.show(res.value, res.valueBits))}` : ''}</p>`
         : '';
     el.innerHTML = `<div class="stage">${codeHtml(src, last && res.error && res.line != null ? res.line : s?.l)}<div class="state" aria-live="polite">
       <p class="note">${esc(s?.note || '')}</p>

@@ -6,6 +6,7 @@ import { Store } from './store.js';
 export let CH = [];
 export let QS = [];
 export let TERMS = [];
+export let SUMS = [];
 export let C = {};
 export let Q = {};
 export let T = {};
@@ -21,7 +22,7 @@ const hash = s => {
   return 't' + h.toString(36);
 };
 export async function loadAll() {
-  [CH, QS] = await Promise.all([load('chapters.json'), load('questions.json')]);
+  [CH, QS, SUMS] = await Promise.all([load('chapters.json'), load('questions.json'), load('sums.json')]);
   TERMS = CH.flatMap(c => c.terms.map(([w, d]) => ({ id: hash(w), c: c.id, w, d })));
   C = byId(CH);
   Q = byId(QS);
@@ -88,14 +89,19 @@ export const level = r => {
   const p = recall(r);
   return p == null ? '' : p < 0.6 ? 'l0' : p < 0.8 ? 'l1' : p < 0.92 ? 'l2' : 'l3';
 };
-export const dueQs = () => UNIQ().filter(q => isDue(qRec(q))).sort((a, b) => recall(qRec(a)) - recall(qRec(b)));
+export const dueQs = () =>
+  UNIQ()
+    .filter(q => isDue(qRec(q)))
+    .sort((a, b) => recall(qRec(a)) - recall(qRec(b)));
 export const dueTerms = () => TERMS.filter(t => isDue(tRec(t))).sort((a, b) => recall(tRec(a)) - recall(tRec(b)));
 export const weakQs = () =>
-  UNIQ().filter(q => qRec(q)?.w).sort((a, b) => {
-    const x = qRec(a);
-    const y = qRec(b);
-    return (y.g === 1) - (x.g === 1) || y.w / y.n - x.w / x.n;
-  });
+  UNIQ()
+    .filter(q => qRec(q)?.w)
+    .sort((a, b) => {
+      const x = qRec(a);
+      const y = qRec(b);
+      return (y.g === 1) - (x.g === 1) || y.w / y.n - x.w / x.n;
+    });
 export const prefs = () => store.get('prefs') || {};
 export function addDay(n, ok, sec) {
   const k = 'day-' + dayKey();
