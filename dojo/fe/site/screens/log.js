@@ -26,7 +26,8 @@ export function log() {
     cells.push(`<i class="${v ? (v < 5 ? 'l2' : 'l3') : ''}" title="${d.getMonth() + 1}/${d.getDate()} ${v}問"></i>`);
   }
   const rows = CH.map(c => {
-    const rs = UNIQ().filter(q => q.c === c.id)
+    const rs = UNIQ()
+      .filter(q => q.c === c.id)
       .map(qRec)
       .filter(r => r?.t);
     const n = rs.reduce((a, r) => a + r.n, 0);
@@ -42,7 +43,7 @@ export function log() {
     ${exs.length ? `<section class="sec"><h2>時間を計った練習</h2><div class="scroll"><table><tbody>${exs.map(e => `<tr><td>${dayKey(e.at).replaceAll('-', '/')}</td><td>${examName(e)}</td><td class="n">${e.ok} / ${e.n}問</td><td class="n">${Math.floor(e.sec / 60)}分</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     <section class="sec"><h2>試験について</h2><div class="scroll"><table><thead><tr><th></th><th>科目A</th><th>科目B</th></tr></thead><tbody><tr><td>時間と問題数</td><td>90分・60問</td><td>100分・20問</td></tr><tr><td>形式</td><td>四肢択一</td><td>多肢選択。アルゴリズムとプログラミング16問、情報セキュリティ4問</td></tr><tr><td>合格</td><td colspan="2">科目A・Bの両方で、1,000点満点中600点以上</td></tr></tbody></table></div>
       <p>2027年4月から試験の制度が変わります。基本情報技術者試験は続き、試験時間と問題数は同じです。科目Aは出題範囲の分け方、科目Bは表記などが変わりますが、問われる知識や技能の範囲そのものは変わらないとされています。</p>
-      <p class="muted">2026年12月に IPA（情報処理推進機構）の公式サイトで確認しました。申し込みの前に<a href="https://www.ipa.go.jp/shiken/kubun/fe.html" target="_blank" rel="noopener">公式の案内</a>を確かめてください。</p></section>
+      <p class="muted">2027年1月に IPA（情報処理推進機構）の公式サイトで確認しました。申し込みの前に<a href="https://www.ipa.go.jp/shiken/kubun/fe.html" target="_blank" rel="noopener">公式の案内</a>を確かめてください。</p></section>
     <section class="sec"><h2>問題について</h2><p>過去問は全${PAST().length}問（サンプル問題を含み、同じ内容の問題は1問と数えています）で、どれも IPA が公開しているものです。出典は問題ごとに書いています。</p><ul><li>令和5〜8年度の「公開問題」：各年度の科目A 20問、科目B 6問。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/sg_fe/koukai/index.html" target="_blank" rel="noopener">元の冊子（IPA）</a></li><li>公式サンプル：今の形式が始まる前に公開された見本。2022年12月の科目A 60問と科目B 20問、2022年4月の科目B 6問。<a href="https://www.ipa.go.jp/shiken/syllabus/henkou/2022/20220425.html" target="_blank" rel="noopener">元の冊子（IPA）</a></li><li>平成29年度〜令和元年度の午前問題：春期と秋期の6回、各80問。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/index.html" target="_blank" rel="noopener">元の冊子（IPA）</a></li></ul><p>令和2〜4年度は会場のコンピューターで受ける試験になり、問題は公開されていません。</p><p>解説と選択肢ごとの理由は、IPA のものではなく、このアプリで書いたものです。章ごとの「自作の確認問題」は、過去問を補うために作った問題で、試験には出ていません。</p></section>
     <section class="sec settings"><h2>設定</h2><label for="date">試験日</label><input type="date" id="date" value="${esc(p.date || '')}"><label for="theme">画面の明るさ</label><select id="theme"><option value="">端末に合わせる</option><option value="light">明るい</option><option value="dark">暗い</option></select>
       <div class="acts"><button class="btn s" id="wipe">学習の記録を消す</button></div><div id="sure" hidden class="why sure"></div></section></div>`;

@@ -16,13 +16,20 @@ const rowCells = r =>
     .map(c => c.trim());
 // 列が多く文の長い表は、スマートフォンでは1行ずつ縦に並べる
 const isWordy = (head, body) => head.length >= 3 && body.some(r => r.slice(1).some(c => c.length > 11));
+// 左の列でいちばん長い語の幅。全角の字数で返す
+const firstWidth = body => {
+  const em = t => [...t.replace(/[*`]/g, '')].reduce((w, c) => w + (c.charCodeAt(0) > 0xff ? 1 : 0.62), 0);
+  return Math.ceil(Math.max(...body.map(r => em(r[0]))) * 10) / 10;
+};
 
 function table(rows, study) {
   const head = /^\|[\s:|-]+\|?$/.test(rows[1] || '') ? rowCells(rows[0]) : null;
   const body = rows.slice(head ? 2 : 0).map(rowCells);
-  const stack = study && head && isWordy(head, body);
-  const td = (c, i) => `<td${stack && i ? ` data-l="${esc(head[i])}"` : ''}>${inline(c)}</td>`;
-  return `<div class="scroll"><table${stack ? ' class="stack"' : ''}>${head ? `<thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${r.map(td).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const first = study && head?.length === 2 && firstWidth(body);
+  const stack = study && head && (first > 8 || isWordy(head, body));
+  const cls = [stack && 'stack', first && 'fit'].filter(Boolean).join(' ');
+  const td = (c, i) => `<td${stack && !first && i ? ` data-l="${esc(head[i])}"` : ''}>${inline(c)}</td>`;
+  return `<div class="scroll"><table${cls ? ` class="${cls}"` : ''}${first ? ` style="--first:${first}em"` : ''}>${head ? `<thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${r.map(td).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function paragraph(l, study) {

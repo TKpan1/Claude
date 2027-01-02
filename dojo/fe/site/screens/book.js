@@ -84,12 +84,14 @@ function chapterActs(c) {
 let watcher = null;
 function followReading() {
   watcher?.disconnect();
-  const links = new Map([...main.querySelectorAll('.toc a')].map(a => [a.dataset.to, a]));
+  const links = [...main.querySelectorAll('.secs a')];
+  const here = $('.jump small');
   const heads = [...main.querySelectorAll('article > h2')];
   const update = () => {
     const now = heads.findLast(h => h.getBoundingClientRect().top < innerHeight * 0.3) || heads[0];
-    for (const [id, a] of links)
-      id === now.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+    for (const a of links)
+      a.dataset.to === now.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+    here.textContent = now.querySelector('small')?.textContent ?? '用語';
   };
   // 画面の上側は広く取り、一度に大きく動いたときも、通り過ぎた見出しを数える
   watcher = new IntersectionObserver(update, { rootMargin: '100000px 0px -70% 0px' });
@@ -102,15 +104,25 @@ export function chapter({ c, s }) {
   const runs = [];
   const wide = matchMedia('(min-width: 961px)').matches;
   const sections = ch.secs
-    .map((x, k) => `<h2 id="s${k + 1}" tabindex="-1">${esc(x.h)}</h2>${rich(x.b, runs, true)}${pasts(c, k)}`)
+    .map(
+      (x, k) =>
+        `<h2 id="s${k + 1}" tabindex="-1"><small>${c}-${k + 1}</small>${esc(x.h)}</h2>${rich(x.b, runs, true)}${pasts(c, k)}`,
+    )
     .join('');
+  // 数は、その節で扱う過去問の数。よく出る所の目安になる
   const links = ch.secs
-    .map((x, k) => `<li><a href="#ch-${c}-${k + 1}" data-to="s${k + 1}">${esc(x.h)}</a></li>`)
+    .map((x, k) => {
+      const n = chQs(c).filter(q => q.s === k).length;
+      return `<li><a href="#ch-${c}-${k + 1}" data-to="s${k + 1}"><small>${c}-${k + 1}</small><span>${esc(x.h)}</span><small>${n ? n + '問' : ''}</small></a></li>`;
+    })
     .join('');
+  const contents = `<ol class="secs">${links}</ol>`;
   const terms = ch.terms.map(([w, d]) => `<div><dt>${esc(w)}</dt><dd>${esc(d)}</dd></div>`).join('');
   main.innerHTML = `<section class="band"><div class="wrap"><p class="muted tight">第${c}章・${esc(ch.g)}</p><h1>${esc(ch.t)}</h1><p class="lead">${esc(ch.aim)}</p></div></section>
-    <div class="wrap read"><details class="toc"${wide ? ' open' : ''}><summary>この章の内容</summary><ol>${links}</ol></details>
-    <article>${sections}${pasts(c, -1)}<h2 id="terms">用語のまとめ</h2><dl class="terms">${terms}</dl>${chapterActs(c)}</article></div>`;
+    <div class="wrap read"><details class="toc"${wide ? ' open' : ''}><summary>この章の内容</summary><p class="muted">右の数は、その内容の過去問の数です。</p>${contents}</details>
+    <article>${sections}${pasts(c, -1)}<h2 id="terms">用語のまとめ</h2><dl class="terms">${terms}</dl>${chapterActs(c)}</article></div>
+    <button class="btn s jump" popovertarget="secs">目次<small></small></button><div class="sheet-toc" id="secs" popover>${contents}</div>`;
+  $('#secs').onclick = e => e.target.closest('a') && $('#secs').hidePopover();
   mountAll(main, runs);
   followReading();
   if (s)

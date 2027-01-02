@@ -40,9 +40,10 @@ export const mountAll = (el, runs) =>
 export const LEGEND =
   '<p class="legend"><span><i></i>まだ</span><span><i class="l0"></i>忘れかけ</span><span><i class="l1"></i>あやしい</span><span><i class="l2"></i>だいたい</span><span><i class="l3"></i>覚えている</span></p>';
 export const dots = qs => qs.map(q => `<i class="${level(qRec(q))}"></i>`).join('');
+const yearName = y => era(y).replace(/（.+）/, '<span>$&</span>');
 const yearRow = y => {
   const kinds = ['A', 'B'].map(k => [k, yearQs(y, k)]).filter(([, qs]) => qs.length);
-  return `<div class="year"><b>${era(y)}</b><div class="dots${kinds[0][1].length > 26 ? ' many' : ''}" aria-hidden="true">${kinds.map(([, qs]) => dots(qs)).join('<i class="gap"></i>')}</div>${kinds.map(([k, qs]) => `<button class="btn s" data-do="year" data-y="${y}" data-k="${k}" aria-label="${era(y)} 科目${k}を解く">科目${k} ${count(qs)}/${qs.length}</button>`).join('')}</div>`;
+  return `<div class="year"><b>${yearName(y)}</b><div class="dots${kinds[0][1].length > 26 ? ' many' : ''}" aria-hidden="true">${kinds.map(([, qs]) => dots(qs)).join('<i class="gap"></i>')}</div>${kinds.map(([k, qs]) => `<button class="btn s" data-do="year" data-y="${y}" data-k="${k}" aria-label="${era(y)} 科目${k}を解く">科目${k} ${count(qs)}/${qs.length}</button>`).join('')}</div>`;
 };
 const amRow = y =>
   `<div class="year am"><b>${era(y)}</b><div class="dots many" aria-hidden="true">${dots(yearQs(y))}</div><button class="btn s" data-do="year" data-y="${y}" data-k="M" aria-label="${era(y)} 午前を解く">午前 ${count(yearQs(y))}/${yearQs(y).length}</button></div>`;

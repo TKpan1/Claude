@@ -176,7 +176,14 @@ const fakeDb = () => {
       await p.fill('#find', '正規化');
       await p.click('.found li a');
       await p.waitForSelector('article');
-      assert.strictEqual(await p.textContent('.toc [aria-current]'), '正規化');
+      assert.strictEqual(await p.textContent('.toc [aria-current] span'), '正規化');
+      // 狭い画面では、読んでいる途中から目次を開いて別の節へ移れる
+      await p.setViewportSize({ width: 390, height: 800 });
+      await p.click('.jump');
+      await p.click('#secs a[data-to="s1"]');
+      await p.waitForTimeout(300);
+      assert(!(await p.isVisible('#secs')));
+      assert.strictEqual(await p.textContent('.jump small'), '07-1');
     }
     if (part === 'back') {
       // 前の画面、前の問題、前の用語、結果の画面に戻れる

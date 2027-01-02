@@ -41,15 +41,50 @@
 .read article { font-size: 17px; line-height: 1.95; }
 .read article > h2 { margin: 68px 0 16px; }
 .read article > h2:first-child { margin-top: 0; }
+.read article > h2 small { display: block; color: var(--mute); font: 600 14px/1.6 var(--body); font-variant-numeric: tabular-nums; }
 .read article > h3 { margin: 38px 0 12px; font-size: 18px; }
 .read article b, .why b, .more b { color: var(--key); }
 .read article p { margin-bottom: 1em; }
 .toc { position: sticky; top: 84px; font-size: 14.5px; line-height: 1.6; }
 .toc summary { min-height: 40px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
 .toc ol { margin: 4px 0 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
-.toc a { display: block; margin-left: -1px; padding: 6px 0 6px 16px; border-left: 2px solid transparent; color: var(--mute); text-decoration: none; }
-.toc a:hover { color: var(--ink); }
-.toc a[aria-current] { border-color: var(--key); color: var(--ink); }
+.secs a {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) auto;
+  gap: 0 8px;
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid transparent;
+  color: var(--mute);
+  text-decoration: none;
+}
+.secs small { font-size: 13px; line-height: 1.8; font-variant-numeric: tabular-nums; }
+.secs a:hover { color: var(--ink); }
+.secs a[aria-current] { border-color: var(--key); color: var(--ink); }
+.toc .secs a { margin-left: -1px; }
+.toc > p { margin: 0; font-size: 13px; }
+
+/* 狭い画面で、読んでいる途中から開ける目次 */
+.jump { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: none; box-shadow: 0 1px 6px rgb(0 0 0 / 0.18); }
+.jump small { color: var(--mute); font-variant-numeric: tabular-nums; }
+.sheet-toc {
+  inset: auto 0 0;
+  width: auto;
+  max-width: none;
+  max-height: 72vh;
+  margin: 0;
+  padding: 10px 18px 18px;
+  overflow: auto;
+  border: 0;
+  border-top: 1px solid var(--gray);
+  background: var(--bg);
+  color: var(--ink);
+}
+.sheet-toc::backdrop { background: rgb(0 0 0 / 0.35); }
+.sheet-toc .secs { margin: 0; padding: 0; list-style: none; }
+.sheet-toc .secs a { padding-block: 10px; font-size: 15px; line-height: 1.5; }
+
+/* 2列の表：左の列は、いちばん長い語が入る幅にする */
+.fit td:first-child { --w: calc(min(var(--first), 17em) + 14px); width: var(--w); min-width: var(--w); }
 
 /* 式と例 */
 .formula { margin: 0.4em 0 1.1em; padding-left: 1.2em; font-size: 18px; font-weight: 600; text-wrap: pretty; }
@@ -266,6 +301,7 @@ p.note { min-height: 1.8em; margin: 0 0 6px; font-weight: 600; }
   .index { columns: 1; }
   .read { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .toc { position: static; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .jump { display: inline-flex; gap: 8px; }
 }
 @media (max-width: 700px) {
   .stage { grid-template-columns: minmax(0, 1fr); }
@@ -292,6 +328,6 @@ p.note { min-height: 1.8em; margin: 0 0 6px; font-weight: 600; }
   .stack thead { display: none; }
   .stack tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .stack td { display: block; padding: 0; border: 0; }
-  .stack td:first-child { font-size: 16px; }
+  .stack td:first-child { width: auto; min-width: 0; font-size: 16px; }
   .stack td[data-l]::before { content: attr(data-l); margin-right: 0.8em; color: var(--mute); font-size: 13px; }
 }

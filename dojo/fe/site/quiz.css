@@ -76,6 +76,8 @@
 .changed b { display: block; }
 .more { margin: 0 0 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; }
 .more[open] { padding-bottom: 14px; }
+.plan { margin-bottom: 36px; line-height: 1.7; }
+.plan > summary { padding-block: 10px; }
 .more > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
 .more .runner { padding: 0; border: 0; }
 

@@ -186,7 +186,7 @@ textarea.mono { min-height: 300px; line-height: 1.7; white-space: pre; overflow-
 table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.7; }
 th, td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { border-bottom-color: var(--gray); color: var(--mute); font-size: 14px; font-weight: 600; white-space: nowrap; }
-td:first-child { font-weight: 600; }
+td:first-child { font-weight: 600; word-break: auto-phrase; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---- ホームと一覧 ---- */
@@ -240,7 +240,9 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
   border-bottom: 1px solid var(--line);
 }
 .year b { font: 700 17px var(--head); }
+.year b span { display: inline-block; font-size: 13.5px; }
 .year .dots { grid-column: auto; }
+.year .btn:last-child { grid-column: -2; }
 .year .dots i { flex: 0 1 20px; }
 .year .dots i.gap { flex: 0 0 8px; border: 0; }
 .year.am { grid-template-columns: minmax(9.5em, auto) minmax(0, 1fr) auto; }

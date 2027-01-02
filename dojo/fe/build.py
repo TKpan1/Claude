@@ -81,6 +81,8 @@ for c in chapters:
 chapters.sort(key=lambda c: c['id'])
 questions.sort(key=lambda q: q['c'])
 nsec = {c['id']: len(c['secs']) for c in chapters}
+words = [t[0] for c in chapters for t in c['terms']]
+errors += [f'用語「{w}」が2回出てくる' for w in sorted({w for w in words if words.count(w) > 1})]
 seen = set()
 for q in questions:
     q['q'] = '\n'.join(q['q']).strip(); q['x'] = '\n'.join(q['x'])
