@@ -2,7 +2,7 @@
 import { $, main } from '../dom.js';
 import {
   CH,
-  QS,
+  UNIQ,
   YEARS,
   chQs,
   dueQs,
@@ -20,11 +20,12 @@ import { ACT } from '../nav.js';
 import { yearList } from '../parts.js';
 import { esc } from '../inline.js';
 
+const MINUTES = { A: 1.5, B: 5 };
 export function drill() {
   const due = dueQs().length;
   const weak = weakQs().length;
-  const mk = QS.filter(q => qRec(q)?.b).length;
-  const seen = QS.filter(q => qRec(q)?.t).length;
+  const mk = UNIQ().filter(q => qRec(q)?.b).length;
+  const seen = UNIQ().filter(q => qRec(q)?.t).length;
   const dt = dueTerms().length;
   const run = store.get('run');
   const ex = store.get('exam');
@@ -41,16 +42,17 @@ export function drill() {
         : `<label for="ey">解く問題</label><select id="ey"><optgroup label="年度をまぜる"><option value="AM:">科目Aと午前から30問（45分）</option><option value="B:">科目Bから10問（50分）</option></optgroup><optgroup label="科目A・科目B">${YEARS()
             .filter(y => !isAm(y))
             .flatMap(y =>
-              ['A', 'B'].map(
-                k => `<option value="${k}:${y}">${era(y)} 科目${k}（${yearQs(y, k).length}問・30分）</option>`,
-              ),
+              ['A', 'B']
+                .map(k => [k, yearQs(y, k).length])
+                .filter(([, n]) => n)
+                .map(([k, n]) => `<option value="${k}:${y}">${era(y)} 科目${k}（${n}問・${n * MINUTES[k]}分）</option>`),
             )
             .join('')}</optgroup><optgroup label="午前">${YEARS()
             .filter(isAm)
             .map(y => `<option value="M:${y}">${era(y)} 午前（80問・150分）</option>`)
             .join(
               '',
-            )}</optgroup></select><button class="btn wide" data-do="exam">始める</button><p class="muted">今の本番は、科目Aが60問90分、科目Bが20問100分です。</p>`
+            )}</optgroup></select><button class="btn wide" data-do="exam">始める</button><p class="muted">本番は、科目Aが60問90分、科目Bが20問100分です。公式サンプル（2022年12月）を選ぶと、本番と同じ問題数と時間になります。</p>`
     }</section></div></div>`;
   const nx = nextCh();
   if (nx) $('#pick').value = nx.id;

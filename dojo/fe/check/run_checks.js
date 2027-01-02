@@ -14,6 +14,7 @@ for (const c of load('checks.json')) {
     c.want = value(c.want);
     q.ch.forEach(([t], i) => { const r = run(fillIn(src, t), c.call), ok = !r.error && show(r.value) === c.want; (q._r ||= {})[i] = (q._r[i] ?? true) && ok; });
   } else if (c.k === 'chk') { const r = run(src, c.call); if (r.error || show(r.value) !== value(c.want)) ng(`${c.q}: ${r.error || show(r.value)}`); if (q.ans && !q.ans.includes(c.want)) ng(`${c.q}: 解答欄と違う`); if (q.ch && value(q.ch[0][0]) !== value(c.want)) ng(`${c.q}: 正解の選択肢と違う`); }
+  else if (c.k === 'val') { const r = run(src, c.call); if (r.error || show(r.value) !== value(c.want)) ng(`${c.q}: ${c.call} は ${r.error || show(r.value)}`); }
   else if (c.k === 'out') { const r = run(src, c.call), o = r.out.split('\n').join(' '); if (r.error || o !== c.want) ng(`${c.q}: 出力 ${o} ${r.error || ''}`); if (q.ch && q.ch[0][0].split('、').join(' ') !== c.want) ng(`${c.q}: 正解の選択肢と違う`); }
   else if (c.k === 'cnt') { const [call, part] = c.call.split(' | '), r = run(src, call), L = src.split('\n'), k = r.steps.filter(s => L[s.l].includes(part)).length; if (r.error || String(k) !== c.want || !q.ans.includes(c.want)) ng(`${c.q}: 回数 ${k} ${r.error || ''}`); }
 }

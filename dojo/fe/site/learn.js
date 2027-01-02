@@ -68,7 +68,10 @@ export function graded(r, g) {
   };
 }
 const recOf = (k, c, id) => store.get('m-' + c)?.[k]?.[id];
-export const qRec = q => recOf('q', q.c, q.id);
+// 前に出た問題がそのまま使われているとき（q.same）は、元の問題の記録を一緒に使う
+const mainId = q => q.same || q.id;
+export const qRec = q => recOf('q', q.c, mainId(q));
+export const setQ = (q, v) => setRec('q', q.c, mainId(q), v);
 export const tRec = t => recOf('t', t.c, t.id);
 export function setRec(k, c, id, v) {
   const d = structuredClone(store.get('m-' + c) || {});
@@ -85,10 +88,10 @@ export const level = r => {
   const p = recall(r);
   return p == null ? '' : p < 0.6 ? 'l0' : p < 0.8 ? 'l1' : p < 0.92 ? 'l2' : 'l3';
 };
-export const dueQs = () => QS.filter(q => isDue(qRec(q))).sort((a, b) => recall(qRec(a)) - recall(qRec(b)));
+export const dueQs = () => UNIQ().filter(q => isDue(qRec(q))).sort((a, b) => recall(qRec(a)) - recall(qRec(b)));
 export const dueTerms = () => TERMS.filter(t => isDue(tRec(t))).sort((a, b) => recall(tRec(a)) - recall(tRec(b)));
 export const weakQs = () =>
-  QS.filter(q => qRec(q)?.w).sort((a, b) => {
+  UNIQ().filter(q => qRec(q)?.w).sort((a, b) => {
     const x = qRec(a);
     const y = qRec(b);
     return (y.g === 1) - (x.g === 1) || y.w / y.n - x.w / x.n;
@@ -101,14 +104,22 @@ export function addDay(n, ok, sec) {
 }
 
 // ---- 問題の名前と選び方 ----
-// 過去問は q.y（年度。午前問題は「2019a」のように、春期 h・秋期 a を付けた文字）を持ち、選択肢は公式の並びのまま出す。自作の問題は先頭が正解で、並べ替えて出す
-export const PAST = () => QS.filter(q => q.y);
-export const YEARS = () => [...new Set(PAST().map(q => q.y))];
+// 過去問は q.y（年度。午前問題は「2019a」のように、春期 h・秋期 a を付けた文字。公式サンプルは SAMPLE の名前）を持ち、選択肢は公式の並びのまま出す。自作の問題は先頭が正解で、並べ替えて出す
+// 同じ問題は1度だけ数える。年度を選んで解くときだけは、全部を出す
+export const UNIQ = () => QS.filter(q => !q.same);
+export const PAST = () => UNIQ().filter(q => q.y);
+export const YEARS = () => [...new Set(QS.filter(q => q.y).map(q => q.y))];
+const SAMPLE = {
+  '2022s': ['公式サンプル（2022年12月）', 'サンプル12月'],
+  '2022t': ['公式サンプル（2022年4月）', 'サンプル4月'],
+};
+export const isSample = y => y in SAMPLE;
 export const rightOf = q => q.r ?? 0;
 export const orderOf = q => (q.y ? q.ch.map((_, i) => i) : shuffle(q.ch.map((_, i) => i)));
 export const isAm = y => /[ha]$/.test(y);
 export const partOf = k => ({ M: '午前', AM: '科目Aと午前' })[k] || `科目${k}`;
 export const era = y => {
+  if (isSample(y)) return SAMPLE[y][0];
   const n = parseInt(y);
   return (
     (n > 2019 ? `令和${n - 2018}年度` : y === '2019a' ? '令和元年度' : `平成${n - 1988}年度`) +
@@ -118,6 +129,7 @@ export const era = y => {
 export const nameOf = q => `${era(q.y)} ${partOf(q.k)} 問${q.n}`;
 export const shortOf = q =>
   nameOf(q)
+    .replace(...(SAMPLE[q.y] || ['', '']))
     .replace('令和', '令')
     .replace('平成', '平')
     .replace(/年度 (?=[春秋])/, '')
@@ -125,7 +137,7 @@ export const shortOf = q =>
     .replace(/([春秋])期 午前/, '$1')
     .replace('科目', '');
 export const yearQs = (y, k) => QS.filter(q => q.y && String(q.y) === String(y) && (!k || q.k === k));
-export const chQs = c => QS.filter(q => q.y && q.c === c);
+export const chQs = c => PAST().filter(q => q.c === c);
 export const ownQs = c => QS.filter(q => !q.y && q.c === c);
 export const count = qs => qs.filter(q => qRec(q)?.t).length;
 export const solved = c => count(chQs(c));

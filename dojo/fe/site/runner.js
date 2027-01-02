@@ -29,14 +29,15 @@ export function mountRunner(el, { src, call }, opt = {}) {
   function varHtml(f, i, k, cur) {
     const v = f.vars[k];
     const hot = changed(f, i, k);
+    const bits = res.bits && !res.whole.has(k);
     if (!Array.isArray(v))
-      return `<div class="var"><span>${esc(k)}</span><b class="${hot ? 'new' : ''}">${esc(Pseudo.show(v, res.bits))}</b></div>`;
+      return `<div class="var"><span>${esc(k)}</span><b class="${hot ? 'new' : ''}">${esc(Pseudo.show(v, bits))}</b></div>`;
     const before = steps[at - 1]?.fr[i]?.vars[k];
     return `<div class="var"><span>${esc(k)}</span><div class="arr">${
       v
         .map((x, n) => {
           const who = Object.keys(cur.vars).filter(a => cur.vars[a] === n + 1 && pointers.has(a));
-          return `<div class="${hot && JSON.stringify(before?.[n]) !== JSON.stringify(x) ? 'new' : ''}"><small>${n + 1}</small><b>${esc(Pseudo.show(x, res.bits))}</b><small class="p">${who.map(esc).join(' ') || '&nbsp;'}</small></div>`;
+          return `<div class="${hot && JSON.stringify(before?.[n]) !== JSON.stringify(x) ? 'new' : ''}"><small>${n + 1}</small><b>${esc(Pseudo.show(x, bits))}</b><small class="p">${who.map(esc).join(' ') || '&nbsp;'}</small></div>`;
         })
         .join('') || '<b>{ }</b>'
     }</div></div>`;

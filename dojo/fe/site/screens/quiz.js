@@ -4,7 +4,7 @@ import {
   C,
   CH,
   Q,
-  QS,
+  UNIQ,
   addDay,
   chQs,
   dueQs,
@@ -19,7 +19,7 @@ import {
   rightInput,
   rightOf,
   secOf,
-  setRec,
+  setQ,
   store,
   weakQs,
   yearQs,
@@ -173,7 +173,7 @@ function judge(q, run, redo, give) {
     pushed: false,
   };
   Object.assign(V, { done: true, ok, give, shownAt: Date.now() });
-  if (!redo) setRec('q', q.c, q.id, graded(qRec(q), g));
+  if (!redo) setQ(q, graded(qRec(q), g));
   const nx = structuredClone(run);
   if (!redo) nx.res[q.id] = ok ? 1 : 0;
   if (!ok && !(redo && run.again.slice(run.i - run.ids.length + 1).includes(q.id))) {
@@ -250,7 +250,7 @@ function bindAfter(q, run) {
       const r = structuredClone(store.get('run') || run);
       const { m, b } = qRec(q) || {};
       const rec = { ...u.rec, ...(m && { m }), ...(b && { b }) };
-      setRec('q', q.c, q.id, Object.keys(rec).length ? rec : null);
+      setQ(q, Object.keys(rec).length ? rec : null);
       addDay(-u.n, -u.ok, -u.sec);
       if (!u.redo) delete r.res[q.id];
       if (u.pushed) r.again.pop();
@@ -265,11 +265,11 @@ function bindAfter(q, run) {
   $('#mark').onclick = e => {
     const r = structuredClone(qRec(q) || {});
     r.b = r.b ? 0 : 1;
-    setRec('q', q.c, q.id, r);
+    setQ(q, r);
     e.target.textContent = r.b ? '印を外す' : '印を付ける';
     e.target.setAttribute('aria-pressed', !!r.b);
   };
-  $('#memo').oninput = soon(() => setRec('q', q.c, q.id, { ...qRec(q), m: memo.value.trim() }));
+  $('#memo').oninput = soon(() => setQ(q, { ...qRec(q), m: memo.value.trim() }));
   onKeys(e => {
     if (e.key === 'Enter' && (e.target.id === 'next' || !e.target.closest('button,a,summary'))) {
       e.preventDefault();
@@ -348,12 +348,12 @@ Object.assign(ACT, {
   marked: () =>
     startQuiz(
       '印を付けた問題',
-      QS.filter(q => qRec(q)?.b).map(q => q.id),
+      UNIQ().filter(q => qRec(q)?.b).map(q => q.id),
     ),
   random: () =>
     startQuiz(
       'まぜこぜ10問',
-      shuffle(QS.filter(q => qRec(q)?.t))
+      shuffle(UNIQ().filter(q => qRec(q)?.t))
         .slice(0, 10)
         .map(q => q.id),
     ),

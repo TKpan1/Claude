@@ -6,6 +6,7 @@ const want = w => show(run('', w).value);
 function test(src, [k, call, w], main) {
   if (k === 'end') { k = 'chk'; call = (main ? main + '; ' : '') + call; }
   const [c, mark, truth] = call.split(' @ '), r = run(src, c);
+  if (k === 'loop') return [/終わりません/.test(r.error || ''), r.error || '終わった'];
   if (r.error) return [false, r.error];
   if (k === 'out') return [r.out === w.replace(/⏎/g, '\n'), r.out];
   if (k === 'first') return [r.out.split('\n')[0] === w, r.out];

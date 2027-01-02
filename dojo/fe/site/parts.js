@@ -3,10 +3,12 @@ import {
   C,
   CH,
   Q,
+  QS,
   YEARS,
   count,
   era,
   isAm,
+  isSample,
   level,
   nameOf,
   partOf,
@@ -20,8 +22,12 @@ import { go } from './nav.js';
 import { mountRunner } from './runner.js';
 import { IMG, esc, inline, picture } from './inline.js';
 
+const origin = q =>
+  isSample(q.y)
+    ? `基本情報技術者試験（${partOf(q.k)}試験）サンプル問題${q.y === '2022s' ? 'セット' : ''} 問${q.n}、IPA、${q.y === '2022s' ? '2022年12月26日' : '2022年4月25日'}公開`
+    : `${era(q.y)} 基本情報技術者試験 ${partOf(q.k)}${q.k === 'M' ? '' : ' 公開問題'} 問${q.n}`;
 export const source = q =>
-  `<p class="src">${q.y ? `出典：${era(q.y)} 基本情報技術者試験 ${partOf(q.k)}${q.k === 'M' ? '' : ' 公開問題'} 問${q.n}（図の配置と改行は、画面に合わせて変えています）` : 'このアプリで作った確認問題です。過去問ではありません。'}</p>`;
+  `<p class="src">${q.y ? `出典：${origin(q)}（図の配置と改行は、画面に合わせて変えています）` : 'このアプリで作った確認問題です。過去問ではありません。'}${q.same ? ` ${nameOf(Q[q.same])}と同じ内容の問題です。` : ''}</p>`;
 // 解説や問題の中の擬似言語を、動かせる部品に置き換える
 const toLab = (src, call) => {
   store.put('lab', { src, call });
@@ -34,8 +40,10 @@ export const mountAll = (el, runs) =>
 export const LEGEND =
   '<p class="legend"><span><i></i>まだ</span><span><i class="l0"></i>忘れかけ</span><span><i class="l1"></i>あやしい</span><span><i class="l2"></i>だいたい</span><span><i class="l3"></i>覚えている</span></p>';
 export const dots = qs => qs.map(q => `<i class="${level(qRec(q))}"></i>`).join('');
-const yearRow = y =>
-  `<div class="year"><b>${era(y)}</b><div class="dots" aria-hidden="true">${dots(yearQs(y, 'A'))}<i class="gap"></i>${dots(yearQs(y, 'B'))}</div>${['A', 'B'].map(k => `<button class="btn s" data-do="year" data-y="${y}" data-k="${k}" aria-label="${era(y)} 科目${k}を解く">科目${k} ${count(yearQs(y, k))}/${yearQs(y, k).length}</button>`).join('')}</div>`;
+const yearRow = y => {
+  const kinds = ['A', 'B'].map(k => [k, yearQs(y, k)]).filter(([, qs]) => qs.length);
+  return `<div class="year"><b>${era(y)}</b><div class="dots${kinds[0][1].length > 26 ? ' many' : ''}" aria-hidden="true">${kinds.map(([, qs]) => dots(qs)).join('<i class="gap"></i>')}</div>${kinds.map(([k, qs]) => `<button class="btn s" data-do="year" data-y="${y}" data-k="${k}" aria-label="${era(y)} 科目${k}を解く">科目${k} ${count(qs)}/${qs.length}</button>`).join('')}</div>`;
+};
 const amRow = y =>
   `<div class="year am"><b>${era(y)}</b><div class="dots many" aria-hidden="true">${dots(yearQs(y))}</div><button class="btn s" data-do="year" data-y="${y}" data-k="M" aria-label="${era(y)} 午前を解く">午前 ${count(yearQs(y))}/${yearQs(y).length}</button></div>`;
 export const yearList = () =>
@@ -44,7 +52,7 @@ export const yearList = () =>
     .map(yearRow)
     .join(
       '',
-    )}<h3>午前</h3><p class="muted">令和元年度までの試験です。IPA は、今の科目Aの出題範囲を「午前試験に準じる」としています。</p>${YEARS().filter(isAm).map(amRow).join('')}</div>`;
+    )}<p class="muted">2022年12月の公式サンプルは、科目A 60問・科目B 20問で、本番と同じ問題数です。科目Aのうち${QS.filter(q => q.same).length}問は、下の午前問題と同じ内容です。</p><h3>午前</h3><p class="muted">令和元年度までの試験です。IPA は、今の科目Aの出題範囲を「午前試験に準じる」としています。</p>${YEARS().filter(isAm).map(amRow).join('')}</div>`;
 export const groups = () => [...new Set(CH.map(c => c.g))].map(g => [g, CH.filter(c => c.g === g)]);
 
 // ---- 正誤の印 ----

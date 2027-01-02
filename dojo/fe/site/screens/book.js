@@ -15,11 +15,11 @@ const entry = c => {
     <span>${esc(c.aim)}<em>過去問 ${all}問${n ? `のうち${n}問を解いた` : ''}</em></span></a>`;
 };
 
-// 言葉の出てくる節。見出し、本文の太字、そのほかの本文の順に並べる
+// 言葉の出てくる節。見出し、本文の小見出しと太字、そのほかの本文の順に並べる
 const MAX_PLACES = 8;
 function placesOf(word) {
   const has = t => t.toLowerCase().includes(word);
-  const rank = s => (has(s.h) ? 0 : (s.b.match(/\*\*.+?\*\*/g) || []).some(has) ? 1 : has(s.b) ? 2 : 3);
+  const rank = s => (has(s.h) ? 0 : (s.b.match(/\*\*.+?\*\*|^### .+$/gm) || []).some(has) ? 1 : has(s.b) ? 2 : 3);
   return CH.flatMap(c => c.secs.map((s, k) => ({ c, s, k, rank: rank(s) })))
     .filter(x => x.rank < 3)
     .sort((x, y) => x.rank - y.rank)

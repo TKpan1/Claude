@@ -12,7 +12,7 @@ import {
   qRec,
   rightInput,
   rightOf,
-  setRec,
+  setQ,
   store,
   yearQs,
 } from '../learn.js';
@@ -132,7 +132,7 @@ function gradeExam(x) {
   const sec = Math.round((Math.min(Date.now(), x.end) - x.start) / 1000);
   // 答えていない問題は、間違いとして記録しない
   const did = x.ids.filter(answered);
-  for (const id of did) setRec('q', Q[id].c, id, graded(qRec(Q[id]), ok(id) ? 3 : 1));
+  for (const id of did) setQ(Q[id], graded(qRec(Q[id]), ok(id) ? 3 : 1));
   addDay(did.length, good.length, sec);
   store.put('ex-' + x.start, { kind: x.kind, y: x.y || 0, n: x.ids.length, ok: good.length, sec });
   store.put('exam', null);

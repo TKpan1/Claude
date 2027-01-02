@@ -521,5 +521,524 @@
 "0.96"
 ]
 ]
+},
+{
+"id": "2022sB1",
+"r": 0,
+"codes": [
+"整数型: x ← 1\n整数型: y ← 2\n整数型: z ← 3\nx ← y\ny ← z\nz ← x\nyの値 と zの値 をこの順にコンマ区切りで出力する"
+],
+"call": "",
+"chk": [
+[
+"out",
+"",
+"3, 2"
+]
+]
+},
+{
+"id": "2022sB2",
+"r": 2,
+"codes": [
+"○文字列型: fizzBuzz(整数型: num)\n  文字列型: result\n  if (num が 3 で割り切れる)\n    result ← \"3で割り切れる\"\n  elseif (num が 3と5 で割り切れる)\n    result ← \"3と5で割り切れる\"\n  elseif (num が 5 で割り切れる)\n    result ← \"5で割り切れる\"\n  else\n    result ← \"3でも5でも割り切れない\"\n  endif\n  return result",
+"○文字列型: fizzBuzz(整数型: num)\n  文字列型: result\n  if (num が 3 で割り切れる)\n    result ← \"3で割り切れる\"\n  elseif (num が 5 で割り切れる)\n    result ← \"5で割り切れる\"\n  elseif (num が 3と5 で割り切れる)\n    result ← \"3と5で割り切れる\"\n  else\n    result ← \"3でも5でも割り切れない\"\n  endif\n  return result",
+"○文字列型: fizzBuzz(整数型: num)\n  文字列型: result\n  if (num が 3と5 で割り切れる)\n    result ← \"3と5で割り切れる\"\n  elseif (num が 3 で割り切れる)\n    result ← \"3で割り切れる\"\n  elseif (num が 5 で割り切れる)\n    result ← \"5で割り切れる\"\n  else\n    result ← \"3でも5でも割り切れない\"\n  endif\n  return result",
+"○文字列型: fizzBuzz(整数型: num)\n  文字列型: result\n  if (num が 5 で割り切れる)\n    result ← \"5で割り切れる\"\n  elseif (num が 3 で割り切れる)\n    result ← \"3で割り切れる\"\n  elseif (num が 3と5 で割り切れる)\n    result ← \"3と5で割り切れる\"\n  else\n    result ← \"3でも5でも割り切れない\"\n  endif\n  return result",
+"○文字列型: fizzBuzz(整数型: num)\n  文字列型: result\n  if (num が 5 で割り切れる)\n    result ← \"5で割り切れる\"\n  elseif (num が 3と5 で割り切れる)\n    result ← \"3と5で割り切れる\"\n  elseif (num が 3 で割り切れる)\n    result ← \"3で割り切れる\"\n  else\n    result ← \"3でも5でも割り切れない\"\n  endif\n  return result"
+],
+"call": "fizzBuzz(15)",
+"chk": [
+[
+"chk",
+"fizzBuzz(15)",
+"\"3と5で割り切れる\""
+],
+[
+"chk",
+"fizzBuzz(9)",
+"\"3で割り切れる\""
+],
+[
+"chk",
+"fizzBuzz(10)",
+"\"5で割り切れる\""
+],
+[
+"chk",
+"fizzBuzz(7)",
+"\"3でも5でも割り切れない\""
+]
+]
+},
+{
+"id": "2022sB3",
+"r": 0,
+"codes": [
+"○整数型の配列: makeNewArray(整数型の配列: in)\n  整数型の配列: out ← {} // 要素数0の配列\n  整数型: i, tail\n  outの末尾 に in[1]の値 を追加する\n  for (i を 2 から inの要素数 まで 1 ずつ増やす)\n    tail ← out[outの要素数]\n    outの末尾 に (tail ＋ in[i]) の結果を追加する\n  endfor\n  return out"
+],
+"call": "makeNewArray({3, 2, 1, 6, 5, 4})",
+"chk": [
+[
+"chk",
+"makeNewArray({3, 2, 1, 6, 5, 4})",
+"{3, 5, 6, 12, 17, 21}"
+]
+]
+},
+{
+"id": "2022sB4",
+"r": 3,
+"codes": [
+"○整数型: gcd(整数型: num1, 整数型: num2)\n  整数型: x ← num1\n  整数型: y ← num2\n  if (x ≠ y)\n    if (x ＜ y)\n      x ← x － y\n    else\n      y ← y － x\n    endif\n  endif\n  return x",
+"○整数型: gcd(整数型: num1, 整数型: num2)\n  整数型: x ← num1\n  整数型: y ← num2\n  if (x ≠ y)\n    if (x ＞ y)\n      x ← x － y\n    else\n      y ← y － x\n    endif\n  endif\n  return x",
+"○整数型: gcd(整数型: num1, 整数型: num2)\n  整数型: x ← num1\n  整数型: y ← num2\n  while (x ≠ y)\n    if (x ＜ y)\n      x ← x － y\n    else\n      y ← y － x\n    endif\n  endwhile\n  return x",
+"○整数型: gcd(整数型: num1, 整数型: num2)\n  整数型: x ← num1\n  整数型: y ← num2\n  while (x ≠ y)\n    if (x ＞ y)\n      x ← x － y\n    else\n      y ← y － x\n    endif\n  endwhile\n  return x"
+],
+"call": "gcd(18, 12)",
+"chk": [
+[
+"chk",
+"gcd(18, 12)",
+"6"
+],
+[
+"chk",
+"gcd(12, 18)",
+"6"
+],
+[
+"chk",
+"gcd(7, 5)",
+"1"
+],
+[
+"chk",
+"gcd(4, 4)",
+"4"
+]
+]
+},
+{
+"id": "2022sB5",
+"r": 4,
+"codes": [
+"○実数型: calc(実数型: x, 実数型: y)\n  return (pow(x, 2) ＋ pow(y, 2)) ÷ pow(2, 0.5)",
+"○実数型: calc(実数型: x, 実数型: y)\n  return (pow(x, 2) ＋ pow(y, 2)) ÷ pow(x, y)",
+"○実数型: calc(実数型: x, 実数型: y)\n  return pow(2, pow(x, 0.5)) ＋ pow(2, pow(y, 0.5))",
+"○実数型: calc(実数型: x, 実数型: y)\n  return pow(pow(pow(2, x), y), 0.5)",
+"○実数型: calc(実数型: x, 実数型: y)\n  return pow(pow(x, 2) ＋ pow(y, 2), 0.5)",
+"○実数型: calc(実数型: x, 実数型: y)\n  return pow(x, 2) × pow(y, 2) ÷ pow(x, y)",
+"○実数型: calc(実数型: x, 実数型: y)\n  return pow(x, y) ÷ pow(2, 0.5)"
+],
+"call": "calc(3, 4)",
+"chk": [
+[
+"chk",
+"calc(3, 4)",
+"5"
+],
+[
+"chk",
+"calc(5, 12)",
+"13"
+]
+]
+},
+{
+"id": "2022sB6",
+"r": 0,
+"codes": [
+"○8ビット型: rev(8ビット型: byte)\n  8ビット型: rbyte ← byte\n  8ビット型: r ← 00000000\n  整数型: i\n  for (i を 1 から 8 まで 1 ずつ増やす)\n    r ← (r << 1) ∨ (rbyte ∧ 00000001)\n    rbyte ← rbyte >> 1\n  endfor\n  return r",
+"○8ビット型: rev(8ビット型: byte)\n  8ビット型: rbyte ← byte\n  8ビット型: r ← 00000000\n  整数型: i\n  for (i を 1 から 8 まで 1 ずつ増やす)\n    r ← (r << 7) ∨ (rbyte ∧ 00000001)\n    rbyte ← rbyte >> 7\n  endfor\n  return r",
+"○8ビット型: rev(8ビット型: byte)\n  8ビット型: rbyte ← byte\n  8ビット型: r ← 00000000\n  整数型: i\n  for (i を 1 から 8 まで 1 ずつ増やす)\n    r ← (rbyte << 1) ∨ (rbyte >> 7)\n    rbyte ← r\n  endfor\n  return r",
+"○8ビット型: rev(8ビット型: byte)\n  8ビット型: rbyte ← byte\n  8ビット型: r ← 00000000\n  整数型: i\n  for (i を 1 から 8 まで 1 ずつ増やす)\n    r ← (rbyte >> 1) ∨ (rbyte << 7)\n    rbyte ← r\n  endfor\n  return r"
+],
+"call": "rev(01001011)",
+"chk": [
+[
+"chk",
+"rev(01001011)",
+"11010010"
+],
+[
+"chk",
+"rev(10000000)",
+"00000001"
+],
+[
+"chk",
+"rev(11110000)",
+"00001111"
+]
+]
+},
+{
+"id": "2022sB7",
+"r": 5,
+"codes": [
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return (n － 1) × factorial(n)",
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return factorial(n － 1)",
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return n",
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return n × (n － 1)",
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return n × factorial(1)",
+"○整数型: factorial(整数型: n)\n  if (n ＝ 0)\n    return 1\n  endif\n  return n × factorial(n － 1)"
+],
+"call": "factorial(4)",
+"chk": [
+[
+"chk",
+"factorial(4)",
+"24"
+],
+[
+"chk",
+"factorial(0)",
+"1"
+],
+[
+"chk",
+"factorial(5)",
+"120"
+],
+[
+"bad",
+"エ factorial(3)",
+"6"
+]
+]
+},
+{
+"id": "2022sB8",
+"r": 0,
+"codes": [
+"○prioSched()\n  PrioQueue: prioQueue ← PrioQueue()\n  prioQueue.enqueue(\"A\", 1)\n  prioQueue.enqueue(\"B\", 2)\n  prioQueue.enqueue(\"C\", 2)\n  prioQueue.enqueue(\"D\", 3)\n  prioQueue.dequeue() /* 戻り値は使用しない */\n  prioQueue.dequeue() /* 戻り値は使用しない */\n  prioQueue.enqueue(\"D\", 3)\n  prioQueue.enqueue(\"B\", 2)\n  prioQueue.dequeue() /* 戻り値は使用しない */\n  prioQueue.dequeue() /* 戻り値は使用しない */\n  prioQueue.enqueue(\"C\", 2)\n  prioQueue.enqueue(\"A\", 1)\n  while (prioQueue.size() が 0 と等しくない)\n    prioQueue.dequeue() の戻り値を出力\n  endwhile"
+],
+"call": "prioSched()",
+"chk": [
+[
+"out",
+"prioSched()",
+"A⏎C⏎D⏎D"
+]
+]
+},
+{
+"id": "2022sB9",
+"r": 0,
+"codes": [
+"大域: 整数型配列の配列: tree ← {{2, 3}, {4, 5}, {6, 7}, {8, 9},\n                      {10, 11}, {12, 13}, {14}, {}, {}, {},\n                      {}, {}, {}, {}} // {}は要素数0の配列\n○order(整数型: n)\n  if (tree[n]の要素数 が 2 と等しい)\n    order(tree[n][1])\n    nを出力\n    order(tree[n][2])\n  elseif (tree[n]の要素数 が 1 と等しい)\n    order(tree[n][1])\n    nを出力\n  else\n    nを出力\n  endif"
+],
+"call": "order(1)",
+"chk": [
+[
+"out",
+"order(1)",
+"8⏎4⏎9⏎2⏎10⏎5⏎11⏎1⏎12⏎6⏎13⏎3⏎14⏎7"
+]
+]
+},
+{
+"id": "2022sB10",
+"r": 5,
+"codes": [
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← listHead\n  endif",
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← listHead.next\n  endif",
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← listHead.next.next\n  endif",
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← prev\n  endif",
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← prev.next\n  endif",
+"大域: ListElement: listHead    // リストの先頭要素が格納されている\n○delNode(整数型: pos) /* posは，リストの要素数以下の正の整数 */\n  ListElement: prev\n  整数型: i\n  if (pos が 1 と等しい)\n    listHead ← listHead.next\n  else\n    prev ← listHead\n    /* posが2と等しいときは繰返し処理を実行しない */\n    for (i を 2 から pos － 1 まで 1 ずつ増やす)\n      prev ← prev.next\n    endfor\n    prev.next ← prev.next.next\n  endif"
+],
+"call": "listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(3)",
+"chk": [
+[
+"end",
+"listHead",
+"A→B→D"
+],
+[
+"chk",
+"listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(2); listHead",
+"A→C→D"
+],
+[
+"chk",
+"listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(4); listHead",
+"A→B→C"
+],
+[
+"chk",
+"listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(1); listHead",
+"B→C→D"
+],
+[
+"bad",
+"イ listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(2); listHead",
+"A→B→C→D"
+],
+[
+"bad",
+"ウ listHead ← list(\"A\", \"B\", \"C\", \"D\"); delNode(2); listHead",
+"A→C→D"
+]
+]
+},
+{
+"id": "2022sB11",
+"r": 0,
+"codes": [
+"○整数型の配列: binSort(整数型の配列: data)\n  整数型: n ← dataの要素数\n  整数型の配列: bins ← {n個の未定義の値}\n  整数型: i\n  for (i を 1 から n まで 1 ずつ増やす)\n    bins[data[i]] ← data[i]\n  endfor\n  return bins"
+],
+"call": "binSort({2, 6, 3, 1, 4, 5})",
+"chk": [
+[
+"chk",
+"binSort({2, 6, 3, 1, 4, 5})",
+"{1, 2, 3, 4, 5, 6}"
+],
+[
+"chk",
+"binSort({3, 1, 4, 4, 5, 2})",
+"{1, 2, 3, 4, 5, 未定義}"
+],
+[
+"chk",
+"binSort({4, 2, 1, 5, 6, 2})",
+"{1, 2, 未定義, 4, 5, 6}"
+],
+[
+"chk",
+"binSort({5, 3, 4, 3, 2, 6})",
+"{未定義, 2, 3, 4, 5, 6}"
+]
+]
+},
+{
+"id": "2022sB12",
+"r": 3,
+"codes": [
+"○実数型: simRatio(文字型の配列: s1, 文字型の配列: s2)\n  整数型: i, cnt ← 0\n  if (s1の要素数 ≠ s2の要素数)\n    return －1\n  endif\n  for (i を 1 から s1の要素数 まで 1 ずつ増やす)\n    if (s1[i] ≠ s2[cnt])\n      cnt ← cnt ＋ 1\n    endif\n  endfor\n  return cnt ÷ s1の要素数 /* 実数として計算する */",
+"○実数型: simRatio(文字型の配列: s1, 文字型の配列: s2)\n  整数型: i, cnt ← 0\n  if (s1の要素数 ≠ s2の要素数)\n    return －1\n  endif\n  for (i を 1 から s1の要素数 まで 1 ずつ増やす)\n    if (s1[i] ≠ s2[i])\n      cnt ← cnt ＋ 1\n    endif\n  endfor\n  return cnt ÷ s1の要素数 /* 実数として計算する */",
+"○実数型: simRatio(文字型の配列: s1, 文字型の配列: s2)\n  整数型: i, cnt ← 0\n  if (s1の要素数 ≠ s2の要素数)\n    return －1\n  endif\n  for (i を 1 から s1の要素数 まで 1 ずつ増やす)\n    if (s1[i] ＝ s2[cnt])\n      cnt ← cnt ＋ 1\n    endif\n  endfor\n  return cnt ÷ s1の要素数 /* 実数として計算する */",
+"○実数型: simRatio(文字型の配列: s1, 文字型の配列: s2)\n  整数型: i, cnt ← 0\n  if (s1の要素数 ≠ s2の要素数)\n    return －1\n  endif\n  for (i を 1 から s1の要素数 まで 1 ずつ増やす)\n    if (s1[i] ＝ s2[i])\n      cnt ← cnt ＋ 1\n    endif\n  endfor\n  return cnt ÷ s1の要素数 /* 実数として計算する */"
+],
+"call": "simRatio({\"a\", \"p\", \"p\", \"l\", \"e\"}, {\"a\", \"p\", \"r\", \"i\", \"l\"})",
+"chk": [
+[
+"chk",
+"simRatio({\"a\", \"p\", \"p\", \"l\", \"e\"}, {\"a\", \"p\", \"r\", \"i\", \"l\"})",
+"0.4"
+],
+[
+"chk",
+"simRatio({\"a\", \"p\", \"p\", \"l\", \"e\"}, {\"a\", \"p\", \"p\", \"l\", \"e\"})",
+"1"
+],
+[
+"chk",
+"simRatio({\"a\", \"p\", \"p\", \"l\", \"e\"}, {\"m\", \"e\", \"l\", \"o\", \"n\"})",
+"0"
+],
+[
+"chk",
+"simRatio({\"a\", \"p\", \"p\", \"l\", \"e\"}, {\"p\", \"e\", \"n\"})",
+"－1"
+]
+]
+},
+{
+"id": "2022sB13",
+"r": 0,
+"codes": [
+"○整数型: search(整数型の配列: data, 整数型: target)\n  整数型: low, high, middle\n  low ← 1\n  high ← dataの要素数\n  while (low ≦ high)\n    middle ← (low ＋ high) ÷ 2 の商\n    if (data[middle] ＜ target)\n      low ← middle\n    elseif (data[middle] ＞ target)\n      high ← middle\n    else\n      return middle\n    endif\n  endwhile\n  return －1"
+],
+"call": "search({1, 3, 5}, 3)",
+"chk": [
+[
+"chk",
+"search({5}, 5)",
+"1"
+],
+[
+"chk",
+"search({1, 3}, 1)",
+"1"
+],
+[
+"loop",
+"search({1, 3}, 3)",
+""
+],
+[
+"chk",
+"search({－1, 3, 5}, 3)",
+"2"
+]
+]
+},
+{
+"id": "2022sB14",
+"r": 0,
+"codes": [
+"○実数型: findRank(実数型の配列: sortedData, 実数型: p)\n  整数型: i\n  i ← (p × (sortedDataの要素数 － 1)) の小数点以下を切り上げた値\n  return sortedData[i ＋ 1]\n\n○実数型の配列: summarize(実数型の配列: sortedData)\n  実数型の配列: rankData ← {} /* 要素数0の配列 */\n  実数型の配列: p ← {0, 0.25, 0.5, 0.75, 1}\n  整数型: i\n  for (i を 1 から pの要素数 まで 1 ずつ増やす)\n    rankDataの末尾 に findRank(sortedData, p[i])の戻り値 を追加する\n  endfor\n  return rankData"
+],
+"call": "summarize({0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1})",
+"chk": [
+[
+"chk",
+"summarize({0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1})",
+"{0.1, 0.4, 0.6, 0.8, 1}"
+]
+]
+},
+{
+"id": "2022sB16",
+"r": 7,
+"codes": [
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ ((4 － i) × 2) の余り)\n    cp ← cp ÷ ((4 － i) × 2) の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ (2 の (4 － i)乗) の余り)\n    cp ← cp ÷ (2 の (4 － i)乗) の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ (2 の i 乗) の余り)\n    cp ← cp ÷ (2 の i 乗) の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ (i × 2) の余り)\n    cp ← cp ÷ (i × 2) の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 2 の余り)\n    cp ← cp ÷ 2 の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 6 の余り)\n    cp ← cp ÷ 6 の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 16 の余り)\n    cp ← cp ÷ 16 の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 64 の余り)\n    cp ← cp ÷ 64 の商\n  endfor\n  return utf8Bytes",
+"○整数型の配列: encode(整数型: codePoint)\n  /* utf8Bytesの初期値は，ビットパターンの“x”を全て0に置き換え，\n     8桁ごとに区切って，それぞれを2進数とみなしたときの値 */\n  整数型の配列: utf8Bytes ← {224, 128, 128}\n  整数型: cp ← codePoint\n  整数型: i\n  for (i を utf8Bytesの要素数 から 1 まで 1 ずつ減らす)\n    utf8Bytes[i] ← utf8Bytes[i] ＋ (cp ÷ 256 の余り)\n    cp ← cp ÷ 256 の商\n  endfor\n  return utf8Bytes"
+],
+"call": "encode(12354)",
+"chk": [
+[
+"chk",
+"encode(12354)",
+"{227, 129, 130}"
+],
+[
+"chk",
+"encode(65535)",
+"{239, 191, 191}"
+]
+]
+},
+{
+"id": "2022tB1",
+"r": 5,
+"codes": [
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif ((age が 4 以上) and (age が 9 より小さい))\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif ((age が 4 と等しい) or (age が 9 と等しい))\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif ((age が 4 より大きい) and (age が 9 以下))\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif (age が 4 以上)\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif (age が 4 より大きい)\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif (age が 9 以下)\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret",
+"○整数型: fee(整数型: age)\n  整数型: ret\n  if (age が 3 以下)\n    ret ← 100\n  elseif (age が 9 より小さい)\n    ret ← 300\n  else\n    ret ← 500\n  endif\n  return ret"
+],
+"call": "fee(9)",
+"chk": [
+[
+"chk",
+"fee(3)",
+"100"
+],
+[
+"chk",
+"fee(4)",
+"300"
+],
+[
+"chk",
+"fee(6)",
+"300"
+],
+[
+"chk",
+"fee(9)",
+"300"
+],
+[
+"chk",
+"fee(10)",
+"500"
+]
+]
+},
+{
+"id": "2022tB2",
+"r": 2,
+"codes": [
+"整数型の配列: array ← {1, 2, 3, 4, 5}\n整数型: right, left\n整数型: tmp\nfor (left を 1 から (arrayの要素数 ÷ 2 の商) まで 1 ずつ増やす)\n  right ← arrayの要素数 － left\n  tmp ← array[right]\n  array[right] ← array[left]\n  array[left] ← tmp\nendfor",
+"整数型の配列: array ← {1, 2, 3, 4, 5}\n整数型: right, left\n整数型: tmp\nfor (left を 1 から (arrayの要素数 ÷ 2 の商) まで 1 ずつ増やす)\n  right ← arrayの要素数 － left\n  tmp ← array[right]\n  array[right] ← array[left]\n  array[right] ← tmp\nendfor",
+"整数型の配列: array ← {1, 2, 3, 4, 5}\n整数型: right, left\n整数型: tmp\nfor (left を 1 から (arrayの要素数 ÷ 2 の商) まで 1 ずつ増やす)\n  right ← arrayの要素数 － left ＋ 1\n  tmp ← array[right]\n  array[right] ← array[left]\n  array[left] ← tmp\nendfor",
+"整数型の配列: array ← {1, 2, 3, 4, 5}\n整数型: right, left\n整数型: tmp\nfor (left を 1 から (arrayの要素数 ÷ 2 の商) まで 1 ずつ増やす)\n  right ← arrayの要素数 － left ＋ 1\n  tmp ← array[right]\n  array[right] ← array[left]\n  array[right] ← tmp\nendfor"
+],
+"call": "",
+"chk": [
+[
+"end",
+"array",
+"{5, 4, 3, 2, 1}"
+]
+]
+},
+{
+"id": "2022tB3",
+"r": 0,
+"codes": [
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← curr\n  endif",
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← curr.next\n  endif",
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← listHead\n  endif",
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義でない)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← curr\n  endif",
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義でない)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← curr.next\n  endif",
+"大域: ListElement: listHead ← 未定義の値\n○append(文字型: qVal)\n  ListElement: prev, curr\n  curr ← ListElement(qVal)\n  if (listHead が 未定義でない)\n    listHead ← curr\n  else\n    prev ← listHead\n    while (prev.next が 未定義でない)\n      prev ← prev.next\n    endwhile\n    prev.next ← listHead\n  endif"
+],
+"call": "append(\"A\"); append(\"B\"); append(\"C\")",
+"chk": [
+[
+"end",
+"listHead",
+"A→B→C"
+]
+]
+},
+{
+"id": "2022tB4",
+"r": 0,
+"codes": [
+"○整数型配列の配列: transformSparseMatrix(整数型の二次元配列: matrix)\n  整数型: i, j\n  整数型配列の配列: sparseMatrix\n  sparseMatrix ← {{}, {}, {}} /* 要素数0の配列を三つ要素にもつ配列 */\n  for (i を 1 から matrixの行数 まで 1 ずつ増やす)\n    for (j を 1 から matrixの列数 まで 1 ずつ増やす)\n      if (matrix[i, j] が 0 でない)\n        sparseMatrix[1]の末尾 に iの値 を追加する\n        sparseMatrix[2]の末尾 に jの値 を追加する\n        sparseMatrix[3]の末尾 に matrix[i, j]の値 を追加する\n      endif\n    endfor\n  endfor\n  return sparseMatrix"
+],
+"call": "transformSparseMatrix({{3, 0, 0, 0, 0}, {0, 2, 2, 0, 0}, {0, 0, 0, 1, 3}, {0, 0, 0, 2, 0}, {0, 0, 0, 0, 1}})",
+"chk": [
+[
+"chk",
+"transformSparseMatrix({{3, 0, 0, 0, 0}, {0, 2, 2, 0, 0}, {0, 0, 0, 1, 3}, {0, 0, 0, 2, 0}, {0, 0, 0, 0, 1}})",
+"{{1, 2, 2, 3, 3, 4, 5}, {1, 2, 3, 4, 5, 4, 5}, {3, 2, 2, 1, 3, 2, 1}}"
+]
+]
+},
+{
+"id": "2022tB5",
+"r": 2,
+"codes": [
+"大域: Words: words /* 英単語群が格納されている */\n/* c1の次にc2が出現する割合を返す */\n○実数型: prob(文字型: c1, 文字型: c2)\n  文字列型: s1 ← c1の1文字だけから成る文字列\n  文字列型: s2 ← c2の1文字だけから成る文字列\n  if (words.freq(s1 ＋ s2) が 0 より大きい)\n    return (words.freq(s1) － words.freqE(s1)) ÷ words.freq(s1 ＋ s2)\n  else\n    return 0\n  endif",
+"大域: Words: words /* 英単語群が格納されている */\n/* c1の次にc2が出現する割合を返す */\n○実数型: prob(文字型: c1, 文字型: c2)\n  文字列型: s1 ← c1の1文字だけから成る文字列\n  文字列型: s2 ← c2の1文字だけから成る文字列\n  if (words.freq(s1 ＋ s2) が 0 より大きい)\n    return (words.freq(s2) － words.freqE(s2)) ÷ words.freq(s1 ＋ s2)\n  else\n    return 0\n  endif",
+"大域: Words: words /* 英単語群が格納されている */\n/* c1の次にc2が出現する割合を返す */\n○実数型: prob(文字型: c1, 文字型: c2)\n  文字列型: s1 ← c1の1文字だけから成る文字列\n  文字列型: s2 ← c2の1文字だけから成る文字列\n  if (words.freq(s1 ＋ s2) が 0 より大きい)\n    return words.freq(s1 ＋ s2) ÷ (words.freq(s1) － words.freqE(s1))\n  else\n    return 0\n  endif",
+"大域: Words: words /* 英単語群が格納されている */\n/* c1の次にc2が出現する割合を返す */\n○実数型: prob(文字型: c1, 文字型: c2)\n  文字列型: s1 ← c1の1文字だけから成る文字列\n  文字列型: s2 ← c2の1文字だけから成る文字列\n  if (words.freq(s1 ＋ s2) が 0 より大きい)\n    return words.freq(s1 ＋ s2) ÷ (words.freq(s2) － words.freqE(s2))\n  else\n    return 0\n  endif"
+],
+"call": "words ← Words(\"importance\", \"inflation\", \"information\", \"innovation\"); prob(\"n\", \"f\")",
+"chk": [
+[
+"chk",
+"words ← Words(\"importance\", \"inflation\", \"information\", \"innovation\"); prob(\"n\", \"f\")",
+"0.4"
+],
+[
+"chk",
+"words ← Words(\"importance\", \"inflation\", \"information\", \"innovation\"); prob(\"n\", \"z\")",
+"0"
+],
+[
+"bad",
+"ア words ← Words(\"importance\", \"inflation\", \"information\", \"innovation\"); prob(\"n\", \"f\")",
+"2.5"
+]
+]
 }
 ]

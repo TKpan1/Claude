@@ -1,4 +1,4 @@
-// 原稿の簡単な記法を HTML にする：段落、式（行頭 $）、表（行頭 |）、箇条書き、番号付き、``` コード、図、画像、::: で囲んだ資料。
+// 原稿の簡単な記法を HTML にする：段落、式（行頭 $）、表（行頭 |）、箇条書き、番号付き、小見出し（行頭 ###）、``` コード、図、画像、::: で囲んだ資料。
 // 1行の中の記法は inline.js、図は figure.js、コードの色分けは code.js が受け持つ
 import { codeHtml } from './code.js';
 import { figureBlock, figureLine } from './figure.js';
@@ -71,7 +71,8 @@ export function rich(text, runs, study = false) {
       const items = takeWhile(x => list.re.test(x)).map(x => `<li>${inline(x.replace(list.re, ''))}</li>`);
       out.push(`<${list.tag}${list.tag === 'ol' ? ` start="${from}"` : ''}>${items.join('')}</${list.tag}>`);
     } else {
-      if ((m = l.match(IMG))) out.push(picture(m));
+      if ((m = l.match(/^### (.+)$/))) out.push(`<h3>${inline(m[1])}</h3>`);
+      else if ((m = l.match(IMG))) out.push(picture(m));
       else if ((m = l.match(/^>(\w+) (.+)$/))) out.push(figureLine(m[1], m[2]));
       else if (l.trim()) out.push(paragraph(l, study));
       i++;

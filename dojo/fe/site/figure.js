@@ -47,10 +47,10 @@ function arrowHead([x, y], angle, cls) {
 // ---- 箱と矢印の図 ----
 // 箱：  名前 x,y 文字        （x,y は中心。「名前 x,y 幅x高さ 文字」で大きさも決められる。文字を (…) で囲むと丸）
 // 枠：  [] x,y 幅x高さ 題    （x,y は左上）
-// 矢印：a -> b 文字          （=> 強調、--> 破線、-- 線だけ、== 強調の線、.. 破線の線、<-> 両向き。^20 で曲げ、@x,y で文字をずらす）
+// 矢印：a -> b 文字          （=> 強調、--> 破線、==> 強調の破線、-- 線だけ、== 強調の線、.. 破線の線、<-> 両向き。^20 で曲げ、@x,y で文字をずらす）
 const NODE = /^(\w+) (\d+),(\d+)(?: (\d+)x(\d+))? (.+)$/;
 const GROUP = /^\[\] (\d+),(\d+) (\d+)x(\d+)(?: (.+))?$/;
-const EDGE = /^(\w+) (->|=>|-->|--|==|\.\.|<->) (\w+)(?: \^(-?\d+))?(?: @(-?\d+),(-?\d+))?(?: (.+))?$/;
+const EDGE = /^(\w+) (->|=>|==>|-->|--|==|\.\.|<->) (\w+)(?: \^(-?\d+))?(?: @(-?\d+),(-?\d+))?(?: (.+))?$/;
 
 function makeNode([, id, x, y, w, h, raw]) {
   const m = marked(raw);
@@ -91,7 +91,7 @@ function drawLoop(n, cls, label) {
 }
 
 function drawEdge(a, b, kind, bow, [ox, oy], label = '') {
-  const cls = (/^[=]/.test(kind) ? ' key' : '') + (/^(-->|\.\.)$/.test(kind) ? ' dash' : '');
+  const cls = (/^[=]/.test(kind) ? ' key' : '') + (/^(-->|==>|\.\.)$/.test(kind) ? ' dash' : '');
   if (a === b) return drawLoop(a, cls, label);
   const ahead = kind.endsWith('>');
   const dx = b.x - a.x;

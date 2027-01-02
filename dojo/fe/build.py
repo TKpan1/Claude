@@ -3,6 +3,7 @@
         python3 build.py 2019a      past/2019a.md だけを確かめる（site には書かない）
 """
 import glob, json, os, re, struct, subprocess, sys
+from difflib import SequenceMatcher
 
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ''
 
@@ -40,7 +41,7 @@ def parse(text):
             if mode == 'terms' and line:
                 ch['terms'].append(split_reason(line)); continue
             if mode in ('q', 'x'):
-                if m := re.match(r'(sec|unit|cnt|chk|out|fill): (.*)$', line):
+                if m := re.match(r'(sec|unit|cnt|chk|val|out|fill): (.*)$', line):
                     if m[1] == 'sec':
                         q['s'] = int(m[2]) - 1
                     elif m[1] == 'unit':
@@ -121,9 +122,9 @@ def parse_past(text, notes):
     for line in text.split('\n'):
         if line.startswith('```'): fence = not fence
         if not fence:
-            # 午前問題（M）の年度は、春期が h、秋期が a を付けた文字で表す
-            if m := re.match(r'@p (\d{4})([AB]|[ha]M)(\d+)$', line):
-                q = {'id': line[3:], 'y': m[1] + m[2][0] if m[2][-1] == 'M' else int(m[1]), 'k': m[2][-1], 'n': int(m[3]), 'q': [], 'ch': []}
+            # 年度の後ろの文字：午前問題（M）は春期が h、秋期が a。サンプル問題はセットが s、2022年4月の分が t
+            if m := re.match(r'@p (\d{4})([ha](?=M)|[st](?=[AB]))?([ABM])(\d+)$', line):
+                q = {'id': line[3:], 'y': m[1] + m[2] if m[2] else int(m[1]), 'k': m[3], 'n': int(m[4]), 'q': [], 'ch': []}
                 out.append(q); continue
             if q and (m := re.match(rf'([{KANA}]) (.+)$', line)):
                 if m[1] != KANA[len(q['ch'])]: errors.append(f"{q['id']}: 選択肢の順番が違う")
@@ -136,22 +137,24 @@ def parse_past(text, notes):
     by = {q['id']: q for q in out}
     n = None
     for line in notes.split('\n'):
-        if m := re.match(r'@n (\S+) (\d\d)-(\d+)$', line):
+        if m := re.match(r'@n (\S+) = (\S+)$', line): by[m[1]]['same'], n = m[2], None  # 前に出た問題と同じ。解説は元の問題から写す
+        elif m := re.match(r'@n (\S+) (\d\d)-(\d+)$', line):
             n = by[m[1]]; n['c'], n['s'], n['x'], n['chk'] = m[2], int(m[3]) - 1, [], []
         elif m := re.match(rf'([{KANA}]) ;; (.+)$', line): n['ch'][KANA.index(m[1])][1] = m[2]
-        elif m := re.match(r'(run|chk|out|cnt|first|end|bad):(?: (.*))?$', line):
+        elif m := re.match(r'(run|chk|out|cnt|first|end|bad|loop):(?: (.*))?$', line):
             if m[1] == 'run': n['call'] = m[2] or ''
             else:
-                call, _, want = m[2].rpartition(' => '); n['chk'].append([m[1], call, want])
+                call, _, want = m[2].rpartition(' => ') if m[1] != 'loop' else (m[2], '', ''); n['chk'].append([m[1], call, want])
         elif line.startswith('now: '): n['now'] = line[5:]
         elif line.startswith('! '): n['x'].append(line[2:])
         elif line and n: n['x'].append(line)
     for q in out:
         if len(q['ch']) < 4 or 'r' not in q: errors.append(f"{q['id']}: 選択肢か正解が足りない"); continue
-        if 'x' not in q: errors.append(f"{q['id']}: 解説がない"); continue
+        if 'same' not in q and 'x' not in q: errors.append(f"{q['id']}: 解説がない"); continue
         q['q'] = re.sub(r'!\[(.*?)\]\((\S+)\)', png_size, '\n'.join(q['q']).strip())
-        q['x'] = '\n'.join(q['x'])
         for c in q['ch']: c[0] = re.sub(r'!\[(.*?)\]\((\S+)\)', png_size, c[0])
+        if 'same' in q: continue
+        q['x'] = '\n'.join(q['x'])
         if not q['x'] or not q['ch'][q['r']][1]: errors.append(f"{q['id']}: 正解の理由か解説がない")
         if q['k'] != 'B' and (no := [KANA[i] for i, c in enumerate(q['ch']) if not c[1]]): blank.append(q['id'] + ' ' + ''.join(no))
         if not -1 <= q['s'] < nsec[q['c']]: errors.append(f"{q['id']}: 解説の番号が範囲外")  # -1 は、章はあるが当てはまる解説がない問題
@@ -159,7 +162,7 @@ def parse_past(text, notes):
             if bad := re.search(r'\{(?!(?:ov|un|da|sq|sp|sb|fr):)[a-z]{2}:|\{(?:ov|un|da|sq|sp|sb|fr):[^{}]*$', t): errors.append(f"{q['id']}: 数式の書き方が違う {bad[0]}")
         if 'call' in q:
             src = re.search(r'```pseudo\n(.*?)\n```', q['q'], re.S)[1]
-            names = re.findall(r'【(.*?)】', src)
+            names = list(dict.fromkeys(re.findall(r'【(.*?)】', src)))
             codes = [fill(src, c[0], names) for c in q['ch']] if names else [src]
             q['run'] = {'src': codes[q['r'] if names else 0], 'call': q.pop('call')}
             past_checks.append({'id': q['id'], 'r': q['r'] if names else 0, 'codes': codes, 'call': q['run']['call'], 'chk': q['chk']})
@@ -169,10 +172,18 @@ def parse_past(text, notes):
 
 
 past, past_checks, used, blank = [], [], set(), []
-newest = lambda p: (os.path.basename(p)[:4], os.path.basename(p)[4] != 'h')
+newest = lambda p: (os.path.basename(p)[:4], os.path.basename(p)[4] not in 'ht')
 for path in sorted(glob.glob(os.path.join(HERE, 'past', f'{ONLY or "20"}*.md')), key=newest, reverse=True):
     notes = os.path.join(HERE, 'past', 'notes-' + os.path.basename(path))
     past += parse_past(open(path, encoding='utf-8').read(), open(notes, encoding='utf-8').read())
+if not ONLY:
+    by = {q['id']: q for q in past}
+    for q in (q for q in past if 'same' in q):
+        o = by[q['same']]; words = lambda x: [c[0] for c in x['ch']]
+        near = min(SequenceMatcher(None, *p).ratio() for p in zip(words(o), words(q)))
+        if near < .5 or len(o['ch']) != len(q['ch']) or o['r'] != q['r']: errors.append(f"{q['id']}: {o['id']} と選択肢か正解が違う")
+        q |= {k: o[k] for k in ('c', 's', 'x', 'now') if k in o}
+        for a, c in zip(q['ch'], o['ch']): a[1] = c[1]
 for f in os.listdir(os.path.join(HERE, 'site', 'fig')):
     if f[:-4] not in used and f.startswith(ONLY): errors.append(f'{f}: 使われていない図')
 if blank: print('理由のない選択肢:', '、'.join(blank))
@@ -187,7 +198,7 @@ def check_tables(where, text, need_head):
 
 for c in chapters:
     for s in c['secs']: check_tables(f"{c['id']} {s['h']}", s['b'], True)
-for q in past + questions: check_tables(q['id'], q['q'], False); check_tables(q['id'], q['x'], False)
+for q in past + questions: check_tables(q['id'], q['q'], False); check_tables(q['id'], q.get('x', ''), False)
 
 
 if ONLY:

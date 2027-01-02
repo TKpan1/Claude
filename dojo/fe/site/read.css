@@ -41,6 +41,7 @@
 .read article { font-size: 17px; line-height: 1.95; }
 .read article > h2 { margin: 68px 0 16px; }
 .read article > h2:first-child { margin-top: 0; }
+.read article > h3 { margin: 38px 0 12px; font-size: 18px; }
 .read article b, .why b, .more b { color: var(--key); }
 .read article p { margin-bottom: 1em; }
 .toc { position: sticky; top: 84px; font-size: 14.5px; line-height: 1.6; }

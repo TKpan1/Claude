@@ -2,24 +2,27 @@
 // 基本情報技術者試験の擬似言語（IPA「試験で使用する情報技術に関する用語・プログラム言語など」別紙2）を動かす。
 // run(src, call) は、文を1つ実行するたびの変数の様子を steps に記録して返す。ブラウザと Node の両方で使う。
 {
-const TYPES = '(?:整数型|実数型|文字型|文字列型|論理型|8ビット型)(?:配列の配列)?(?:の二次元配列|の配列)*';
+const TYPES = '(?:整数型|実数型|文字型|文字列型|論理型|8ビット型|[A-Z]\\w*)(?:配列の配列)?(?:の二次元配列|の配列)*';
 const HALF = { '＋': '+', '－': '-', '−': '-', '×': '*', '÷': '/', '＝': '=', '≠': '!=', '≦': '<=', '≧': '>=', '＜': '<', '＞': '>', '（': '(', '）': ')', '，': ',', '：': ':', '｛': '{', '｝': '}', '［': '[', '］': ']' };
 const LIMIT = 4000;
 let bits = false; // 8ビット型を使うプログラムでは、8けたの数を2進数として読み書きする
 
 // 試験の問題に出てくる日本語の言い回しを、式の形に直す。# で始まる名前は、下の WORDS の処理を呼ぶ
 const OP = '(?:[A-Za-z_]\\w*(?:\\[[^\\]]*\\])*|\\d+|\\([^()]*\\))';
-const CMP = { と等しい: '=', と等しくない: '!=', 以下: '<=', 以上: '>=', より大きい: '>', より小さい: '<', 未満: '<' };
+const CMP = { と等しい: '=', と等しくない: '!=', でない: '!=', 以下: '<=', 以上: '>=', より大きい: '>', より小さい: '<', 未満: '<' };
 function natural(s) {
   if (!/[ぁ-ん一-龠∞]/.test(s)) return s;
-  s = s.replace(/－∞/g, '(－#inf())')
+  s = s.replace(/\(([^()]*が[^()]*)\)/g, (_, x) => `(${natural(x)})`).replace(/\s*の(戻り値|結果)/g, '').replace(/(\w+)の1文字だけから成る文字列/g, '$1')
+    .replace(/－∞/g, '(－#inf())')
     .replace(/\{\s*(\w+)行\s*(\w+)列の\s*(.+?)\s*\}/g, '#grid($1, $2, $3)').replace(/\{\s*(.+?)\s*個の\s*(.+?)\s*\}/g, '#fill($1, $2)')
     .replace(/(\w+)に含まれる文字列を\s*重複なく辞書順に格納した配列/g, '#uniq($1)').replace(/(\w+)の複製から値が(\w+)である\s*要素を除いた配列/g, '#without($1, $2)')
     .replace(/^(\w+)\s*のいずれかの要素の値が(.+?)の値と等しい$/, '#in($1, $2)').replace(/^(\w+)\s*の要素のいずれ(にも|かに)\s*(.+?)の値\s*が格納されて(いない|いる)$/, (_, a, k, x) => `${k === 'にも' ? 'not ' : ''}#in(${a}, ${x})`)
     .replace(/(\w+)の行番号(\w+)の要素の和/g, '#row($1, $2)').replace(/(\w+)の列番号(\w+)の要素の和/g, '#col($1, $2)').replace(/(\w+)の要素の和/g, '#sum($1)').replace(/(\w+)の行数/g, '#rows($1)').replace(/(\w+)の列数/g, '#cols($1)')
-    .replace(new RegExp(`(${OP})の正の平方根の整数部分`, 'g'), '#isqrt($1)').replace(new RegExp(`(${OP})の正の平方根`, 'g'), '#sqrt($1)').replace(new RegExp(`(${OP})の2乗`, 'g'), '#sq($1)')
+    .replace(new RegExp(`(${OP})の正の平方根の整数部分`, 'g'), '#isqrt($1)').replace(new RegExp(`(${OP})の正の平方根`, 'g'), '#sqrt($1)').replace(new RegExp(`(${OP})の2乗`, 'g'), '#sq($1)').replace(/(\w+)\s*の\s*(\([^()]*\)|\w+)\s*乗/g, 'pow($1, $2)')
+    .replace(/(\((?:[^()]|\([^()]*\))*\))\s*の小数点以下を切り(上げ|捨て)た値/g, (_, x, k) => `#${k === '上げ' ? 'ceil' : 'floor'}(${x})`)
     .replace(/([A-Za-z_]\w*)\s*の\s*(\([^()]*\)|\w+)\s*文字目の文字/g, '#char($1, $2)').replace(/(未定義)?の値/g, (m, u) => u ? m : '');
-  const c = s.match(/^\s*(.+?)\s*が\s*(.+?)\s*(と等しくない|と等しい|以下|以上|より大きい|より小さい|未満)\s*$/), u = s.match(/^\s*(.+?)\s*が\s*未定義\s*$/);
+  const c = s.match(/^\s*(.+?)\s*が\s*(.+?)\s*(と等しくない|と等しい|でない|以下|以上|より大きい|より小さい|未満)\s*$/), d = s.match(/^\s*(.+?)\s*が\s*([\dと]+)\s*で割り切れる\s*$/), u = s.match(/^\s*(.+?)\s*が\s*未定義\s*$/);
+  if (d) return d[2].split('と').map(n => `(${d[1]}) mod ${n} = 0`).join(' and ');
   return c ? `(${c[1]}) ${CMP[c[3]]} (${c[2]})` : u ? `(${u[1]}) = 未定義` : s;
 }
 const deep = a => a.flat(9), WORDS = {
@@ -27,7 +30,30 @@ const deep = a => a.flat(9), WORDS = {
   '#uniq': a => [...new Set(deep(a))].sort(), '#without': (a, x) => a.filter(v => v !== x), '#row': (d, r) => d[r - 1].reduce((a, b) => a + b, 0), '#col': (d, c) => d.reduce((a, r) => a + r[c - 1], 0),
   '#sum': d => deep(d).reduce((a, b) => a + b, 0), '#rows': d => d.length, '#cols': d => d[0].length, '#sqrt': x => Math.sqrt(x), '#isqrt': x => Math.floor(Math.sqrt(x)), '#sq': x => x * x, '#char': (s, n) => s[n - 1],
   '#join': (a, sep) => a.map(v => show(v)).join(sep), '#comma': (a, b) => [a, b].map(v => typeof v === 'string' ? v : show(v)).join(', '), int: s => Number(s),
+  '#ceil': Math.ceil, '#floor': Math.floor, pow: (a, b) => a ** b,
+  // 単方向リストを作る。問題文に「あらかじめ格納されている」とあるリストを用意するために使う
+  list: (...a) => a.reduceRight((next, v) => Object.assign(new ListElement(v), { next }), null),
 };
+
+// 試験の問題に出てくるクラス。text() は画面に出す形
+class ListElement {
+  constructor(v = null) { this.val = v; this.next = null; }
+  text() { const out = []; for (let e = this; e && out.length < 12; e = e.next) out.push(typeof e.val === 'string' ? e.val : show(e.val)); return out.join('→'); }
+}
+class PrioQueue {
+  rows = [];
+  enqueue(s, prio) { const at = this.rows.findIndex(r => r[1] > prio); this.rows.splice(at < 0 ? this.rows.length : at, 0, [s, prio]); }
+  dequeue() { return this.rows.length ? this.rows.shift()[0] : null; }
+  size() { return this.rows.length; }
+  text() { return `[${this.rows.map(([s, p]) => `${s}:${p}`).join(' ')}]`; }
+}
+class Words {
+  constructor(...a) { this.all = a; }
+  freq(s) { let n = 0; for (const w of this.all) for (let i = 0; i + s.length <= w.length; i++) n += w.startsWith(s, i); return n; }
+  freqE(s) { return this.all.filter(w => w.endsWith(s)).length; }
+  text() { return this.all.join(' '); }
+}
+const CLASSES = { ListElement, PrioQueue, Words }, FIELDS = ['val', 'next'], METHODS = ['enqueue', 'dequeue', 'size', 'freq', 'freqE'];
 
 class PseudoError extends Error {
   constructor(msg, line) { super(line == null ? msg : `${line + 1}行目：${msg}`); this.line = line; }
@@ -83,6 +109,7 @@ function parseExpr(text, line) {
     for (;;) {
       if (is('[')) { i++; for (const x of list(']')) e = { at: e, i: x }; }
       else if (is('の要素数') || is('の文字数')) { i++; e = { len: e }; }
+      else if (is('.')) { i++; const name = t[i]?.v; need('id'); e = is('(') ? (i++, { of: e, method: name, args: list(')') }) : { of: e, field: name }; }
       else return e.par && !e.at ? e.par.op ? { ...e.par, wrapped: 1 } : e.par : e;
     }
   }
@@ -104,7 +131,7 @@ function splitTop(s) {
 }
 
 function parse(src) {
-  const lines = src.replace(/<-/g, '←').split('\n').map(l => l.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '').trim());
+  const lines = src.replace(/<-/g, '←').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, '')).split('\n').map(l => l.replace(/\/\/.*$/, '').trim());
   // かっこが閉じていない行と、語の途中で折り返した行は、次の行とつなぐ
   const depth = l => { let d = 0; for (const c of l.replace(/"[^"]*"/g, '')) d += '({[（｛［'.includes(c) ? 1 : ')}]）｝］'.includes(c) ? -1 : 0; return d; };
   for (let i = 0; i < lines.length; i++) for (let l = lines[i], k = 1; k < 4 && i + k < lines.length && (depth(l) > 0 || /(×|文字列を|である)$/.test(l)); k++) {
@@ -168,29 +195,33 @@ function parse(src) {
     if ((m = l.match(/^(.+?)の値を\s*(\d+)\s*増やす$/))) return { k: 'set', to: parseExpr(m[1], n), e: { op: '+', a: parseExpr(m[1], n), b: { lit: +m[2] } }, l: n };
     if ((m = l.match(/^(.+?)と(.+?)の値を入れ替える$/))) return { k: 'swap', a: parseExpr(m[1], n), b: parseExpr(m[2], n), l: n };
     if ((m = l.match(/^(\w+)の全要素の値を要素番号の順に空白区切りで出力する$/))) return { k: 'out', e: { call: '#join', args: [{ id: m[1] }, { lit: ' ' }] }, l: n };
-    if ((m = l.match(/^(\w+)の値と(\w+)の値をこの順にコンマ区切りで出力する$/))) return { k: 'out', e: { call: '#comma', args: [{ id: m[1] }, { id: m[2] }] }, l: n };
-    if ((m = l.match(/^(.+?)\s*を\s*出力する$/))) return { k: 'out', e: parseExpr(m[1], n), l: n };
+    if ((m = l.match(/^(\w+)の値\s*と\s*(\w+)の値\s*をこの順にコンマ区切りで出力する$/))) return { k: 'out', e: { call: '#comma', args: [{ id: m[1] }, { id: m[2] }] }, l: n };
+    if ((m = l.match(/^(.+?)\s*を\s*出力(?:する)?$/))) return { k: 'out', e: parseExpr(m[1], n), l: n };
     if ((m = l.match(/^(.+?)\s*の末尾\s*に\s*(.+?)\s*を\s*追加する$/))) return { k: 'push', a: parseExpr(m[1], n), e: parseExpr(m[2], n), l: n };
     if ((m = l.match(new RegExp(`^(大域\\s*[:：])?\\s*${TYPES}\\s*[:：]\\s*(.+)$`))))
       return { k: 'decl', g: !!m[1], l: n, items: splitTop(m[2]).map(x => { const [a, ...b] = x.split('←'); return { v: a.trim(), e: b.length ? parseExpr(b.join('←'), n) : null }; }) };
     if (l.includes('←')) {
       const [a, ...b] = l.split('←'), to = parseExpr(a, n);
-      if (!to.id && !to.at) throw new PseudoError('← の左には変数か配列の要素を書いてください', n);
+      if (!to.id && !to.at && !to.field) throw new PseudoError('← の左には変数か配列の要素を書いてください', n);
       return { k: 'set', to, e: parseExpr(b.join('←'), n), l: n };
     }
     const e = parseExpr(l, n);
-    if (!e.call) throw new PseudoError(`「${l.slice(0, 16)}」を読み取れません`, n);
+    if (!e.call && !e.method) throw new PseudoError(`「${l.slice(0, 16)}」を読み取れません`, n);
     return { k: 'expr', e, l: n };
   }
   while (p < lines.length) { if (!lines[p]) { p++; continue; } top.push(stmt(lines[p], p)); }
   return { funcs, top: top.filter(s => s.k !== 'nop') };
 }
 
-const show = (v, b = bits) => v === null || v === undefined ? '未定義' : Array.isArray(v) ? `{${v.map(x => show(x, b)).join(', ')}}` : typeof v === 'string' ? `"${v}"` : typeof v === 'number' && b ? v.toString(2).padStart(8, '0') : Math.abs(v) === Infinity ? (v < 0 ? '－∞' : '∞') : typeof v === 'number' && !Number.isInteger(v) ? String(+v.toFixed(6)) : String(v);
+const show = (v, b = bits) => v === null || v === undefined ? '未定義' : v.shown ?? (v.text ? v.text() : Array.isArray(v) ? `{${v.map(x => show(x, b)).join(', ')}}` : typeof v === 'string' ? `"${v}"` : typeof v === 'number' && b ? v.toString(2).padStart(8, '0') : Math.abs(v) === Infinity ? (v < 0 ? '－∞' : '∞') : typeof v === 'number' && !Number.isInteger(v) ? String(+v.toFixed(6)) : String(v));
 const copy = v => Array.isArray(v) ? v.map(copy) : v;
+// その時点の様子を残す。クラスのインスタンスは後で中身が変わるので、文字にしておく
+const snap = v => Array.isArray(v) ? v.map(snap) : v?.text ? { shown: v.text() } : v;
 
 function run(src, call) {
   bits = src.includes('8ビット型');
+  // 8ビット型を使うプログラムでも、整数型の変数は10進数のまま見せる
+  const whole = new Set(bits ? [...src.matchAll(/整数型\s*[:：]\s*([A-Za-z_]\w*(?:\s*[,，]\s*[A-Za-z_]\w*)*)/g)].flatMap(m => m[1].split(/\s*[,，]\s*/)) : []);
   let ast;
   try { ast = parse(src); } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps: [], out: '', error: e.message, line: e.line }; }
   const { funcs, top } = ast, steps = [], globals = {}, frames = []; let out = '', line = 0;
@@ -199,7 +230,7 @@ function run(src, call) {
     if (steps.length >= LIMIT) err(`${LIMIT}回を超えても終わりません。繰返しの条件を確かめてください`);
     steps.push({ l, note, out, fr: [{ name: null, vars: copyVars(globals) }, ...frames.map(f => ({ name: f.name, vars: copyVars(f.vars) }))].filter((f, i) => i || Object.keys(f.vars).length) });
   };
-  const copyVars = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, copy(v)]));
+  const copyVars = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, snap(v)]));
   const scope = n => { const f = frames.at(-1); return f && n in f.vars ? f.vars : n in globals ? globals : null; };
   const num = v => { if (typeof v !== 'number') err(`${show(v)} は数ではないので計算できません`); return v; };
   const idx = (a, i) => { if (!Array.isArray(a)) err('配列ではないものに [ ] を付けています'); if (!Number.isInteger(i) || i < 1 || i > a.length) err(`要素番号 ${show(i)} は範囲の外です（1〜${a.length}）`); return i - 1; };
@@ -210,6 +241,13 @@ function run(src, call) {
     if (e.at) { const a = ev(e.at); return a[idx(a, ev(e.i))]; }
     if (e.len) { const a = ev(e.len); if (a == null || a.length == null) err('要素数を調べられません'); return a.length; }
     if (e.call) return invoke(e.call, e.args.map(ev));
+    if (e.of) {
+      const o = ev(e.of), name = e.method || e.field;
+      if (o == null) err(`未定義の変数に .${name} を付けています`);
+      if (e.field) { if (!FIELDS.includes(name) || !(name in o)) err(`メンバ変数 ${name} はありません`); return o[name]; }
+      if (!METHODS.includes(name) || !o[name]) err(`メソッド ${name} はありません`);
+      return o[name](...e.args.map(ev));
+    }
     if (e.op === 'and') return ev(e.a) && ev(e.b);
     if (e.op === 'or') return ev(e.a) || ev(e.b);
     if (e.op === 'not') return !ev(e.a);
@@ -225,15 +263,16 @@ function run(src, call) {
       case 'quo': if (num(b) === 0) err('0で割っています'); return Math.trunc(num(a) / b);
       case 'mod': if (num(b) === 0) err('0で割っています'); return num(a) % b;
       case '∧': return num(a) & num(b); case '∨': return num(a) | num(b); case '⊕': case '▽': return num(a) ^ num(b);
-      case '<<': return num(a) << num(b); case '>>': return num(a) >>> num(b);
+      case '<<': return bits ? num(a) << num(b) & 255 : num(a) << num(b); case '>>': return num(a) >>> num(b);
     }
   }
   function assign(to, v) {
     if (to.id) { const s = scope(to.id); if (!s) err(`変数 ${to.id} は宣言されていません`); s[to.id] = v; return; }
+    if (to.field) { const o = ev(to.of); if (o == null) err(`未定義の変数に .${to.field} を付けています`); if (!FIELDS.includes(to.field)) err(`メンバ変数 ${to.field} はありません`); o[to.field] = v; return; }
     const a = ev(to.at); a[idx(a, ev(to.i))] = v;
   }
   function invoke(name, args) {
-    const f = funcs[name]; if (!f && WORDS[name]) return WORDS[name](...args); if (!f) err(`関数 ${name} はありません`);
+    const f = funcs[name]; if (!f && WORDS[name]) return WORDS[name](...args); if (!f && CLASSES[name]) return new CLASSES[name](...args); if (!f) err(`関数 ${name} はありません`);
     if (f.params.length !== args.length) err(`${name} の引数は${f.params.length}個です`);
     if (frames.length > 200) err('関数の呼出しが深くなりすぎました。終わりの条件を確かめてください');
     const back = line; frames.push({ name, vars: Object.fromEntries(f.params.map((p, i) => [p, args[i]])) });
@@ -262,7 +301,7 @@ function run(src, call) {
       case 'for': {
         const from = ev(s.from), to = ev(s.to), by = ev(s.by) * (s.down ? -1 : 1), set = v => { const o = scope(s.v) || (frames.length ? frames.at(-1).vars : globals); o[s.v] = v; };
         if (!by) err('増やす量が0です');
-        for (let v = from; ; v += by) { line = s.l; set(v); const go = by > 0 ? v <= to : v >= to; rec(s.l, go ? `${s.v} は ${show(v)}` : '繰返しを終える'); if (!go) return; const r = exec(s.b); if (r === BRK) return; if (r) return r; }
+        for (let v = from; ; v += by) { line = s.l; set(v); const go = by > 0 ? v <= to : v >= to; rec(s.l, go ? `${s.v} は ${show(v, bits && !whole.has(s.v))}` : '繰返しを終える'); if (!go) return; const r = exec(s.b); if (r === BRK) return; if (r) return r; }
       }
       case 'each': for (const v of ev(s.of)) { line = s.l; (scope(s.v) || (frames.length ? frames.at(-1).vars : globals))[s.v] = v; rec(s.l, `${s.v} は ${show(v)}`); const r = exec(s.b); if (r === BRK) return; if (r) return r; } return;
     }
@@ -270,9 +309,13 @@ function run(src, call) {
   let value;
   try {
     exec(top);
-    for (const c of (call || '').split(';')) if (c.trim()) { line = null; value = ev(parseExpr(c, null)); }
-  } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps, out, bits, error: e.message, line: e.line }; }
-  return { steps, out, value, bits };
+    for (const c of (call || '').split(';')) if (c.trim()) {
+      line = null;
+      const [a, b] = c.split('←');
+      if (b) { globals[a.trim()] = null; assign(parseExpr(a, null), ev(parseExpr(b, null))); value = undefined; } else value = ev(parseExpr(c, null));
+    }
+  } catch (e) { if (!(e instanceof PseudoError)) throw e; return { steps, out, bits, whole, error: e.message, line: e.line }; }
+  return { steps, out, value, bits, whole };
 }
 if (typeof module !== 'undefined') module.exports = { run, parse, show };
 else globalThis.Pseudo = { run, show };
