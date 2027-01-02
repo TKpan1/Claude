@@ -46,21 +46,25 @@ function arrowHead([x, y], angle, cls) {
 
 // ---- 箱と矢印の図 ----
 // 箱：  名前 x,y 文字        （x,y は中心。「名前 x,y 幅x高さ 文字」で大きさも決められる。文字を (…) で囲むと丸）
+//       流れ図の形は、<…> がひし形、[…] が端の丸い箱、/…\ と \…/ がくり返しの始めと終わり
 // 枠：  [] x,y 幅x高さ 題    （x,y は左上）
-// 矢印：a -> b 文字          （=> 強調、--> 破線、==> 強調の破線、-- 線だけ、== 強調の線、.. 破線の線、<-> 両向き。^20 で曲げ、@x,y で文字をずらす）
+// 矢印：a -> b 文字          （=> 強調、--> 破線、==> 強調の破線、-- 線だけ、== 強調の線、.. 破線の線、<-> 両向き。^20 で曲げ、@x,y で文字をずらす。|30 は横へ出て x=30 を通り、相手の横に入る）
 const NODE = /^(\w+) (\d+),(\d+)(?: (\d+)x(\d+))? (.+)$/;
 const GROUP = /^\[\] (\d+),(\d+) (\d+)x(\d+)(?: (.+))?$/;
-const EDGE = /^(\w+) (->|=>|==>|-->|--|==|\.\.|<->) (\w+)(?: \^(-?\d+))?(?: @(-?\d+),(-?\d+))?(?: (.+))?$/;
+const EDGE = /^(\w+) (->|=>|==>|-->|--|==|\.\.|<->) (\w+)(?: \|(\d+))?(?: \^(-?\d+))?(?: @(-?\d+),(-?\d+))?(?: (.+))?$/;
 
+const SHAPES = { '(': 'round', '<': 'judge', '[': 'end', '/': 'loop', '\\': 'loopEnd' };
 function makeNode([, id, x, y, w, h, raw]) {
   const m = marked(raw);
-  const round = /^\((.+)\)$/.exec(m.text);
-  const text = round ? round[1] : m.text;
+  const wrap = /^(?:\((.+)\)|<(.+)>|\[(.+)\]|\/(.+)\\|\\(.+)\/)$/s.exec(m.text);
+  const shape = wrap ? SHAPES[m.text[0]] : '';
+  const round = shape === 'round';
+  const text = wrap ? wrap.slice(1).find(Boolean) : m.text;
   const rows = lines(text);
-  const autoW = Math.max(...rows.map(textWidth)) + (m.plain ? 6 : 20);
-  const autoH = rows.length * LINE + (m.plain ? 2 : 15);
+  const autoW = Math.max(...rows.map(textWidth)) + (m.plain ? 6 : shape === 'judge' ? 48 : shape && !round ? 30 : 20);
+  const autoH = rows.length * LINE + (m.plain ? 2 : shape === 'judge' ? 31 : 15);
   const size = round ? Math.max(autoW, autoH, 34) : 0;
-  return { ...m, id, text, x: +x, y: +y, round: !!round, w: +w || size || autoW, h: +h || size || autoH };
+  return { ...m, id, text, x: +x, y: +y, round, shape, w: +w || size || autoW, h: +h || size || autoH };
 }
 
 // 箱の中心から (dx,dy) の向きに進み、箱の縁に出る点
@@ -71,13 +75,29 @@ function edgePoint(n, dx, dy, gap) {
   return [n.x + dx * k, n.y + dy * k];
 }
 
+// 流れ図の箱の形
+function flowShape(n, cls) {
+  const [l, r, t, b] = [n.x - n.w / 2, n.x + n.w / 2, n.y - n.h / 2, n.y + n.h / 2].map(r1);
+  const cut = 9;
+  const d = {
+    judge: `M${n.x},${t}L${r},${n.y}L${n.x},${b}L${l},${n.y}Z`,
+    loop: `M${l + cut},${t}H${r - cut}L${r},${t + cut}V${b}H${l}V${t + cut}Z`,
+    loopEnd: `M${l},${t}H${r}V${b - cut}L${r - cut},${b}H${l + cut}L${l},${b - cut}Z`,
+  }[n.shape];
+  return d
+    ? `<path class="${cls}" d="${d}"/>`
+    : `<rect class="${cls}" x="${l}" y="${t}" width="${r1(n.w)}" height="${r1(n.h)}" rx="${r1(n.h / 2)}"/>`;
+}
+
 function drawNode(n) {
   const cls = `box${flag(n)}`;
   const shape = n.plain
     ? ''
-    : n.round
-      ? `<circle class="${cls}" cx="${n.x}" cy="${n.y}" r="${r1(n.w / 2)}"/>`
-      : `<rect class="${cls}" x="${r1(n.x - n.w / 2)}" y="${r1(n.y - n.h / 2)}" width="${r1(n.w)}" height="${r1(n.h)}" rx="5"/>`;
+    : n.shape && !n.round
+      ? flowShape(n, cls)
+      : n.round
+        ? `<circle class="${cls}" cx="${n.x}" cy="${n.y}" r="${r1(n.w / 2)}"/>`
+        : `<rect class="${cls}" x="${r1(n.x - n.w / 2)}" y="${r1(n.y - n.h / 2)}" width="${r1(n.w)}" height="${r1(n.h)}" rx="5"/>`;
   return shape + svgText(n.x, n.y, n.text, { cls: n.key ? 'key' : '' });
 }
 
@@ -90,9 +110,23 @@ function drawLoop(n, cls, label) {
   );
 }
 
-function drawEdge(a, b, kind, bow, [ox, oy], label = '') {
+// 横へ出て、x = via の縦の線を通り、相手の横に入る矢印
+function drawElbow(a, b, cls, via, [ox, oy], label = '') {
+  const out = Math.sign(via - a.x);
+  const into = Math.sign(via - b.x);
+  const from = a.x + out * (a.w / 2 + 1);
+  const to = b.x + into * (b.w / 2 + 3);
+  return (
+    `<path class="wire${cls}" d="M${r1(from)},${a.y}H${via}V${b.y}H${r1(to)}"/>` +
+    arrowHead([to, b.y], into > 0 ? Math.PI : 0, cls) +
+    (label ? svgText((from + via) / 2 + ox, a.y - 11 + oy, label, { cls: 'note' + cls }) : '')
+  );
+}
+
+function drawEdge(a, b, kind, via, bow, [ox, oy], label = '') {
   const cls = (/^[=]/.test(kind) ? ' key' : '') + (/^(-->|==>|\.\.)$/.test(kind) ? ' dash' : '');
   if (a === b) return drawLoop(a, cls, label);
+  if (via) return drawElbow(a, b, cls, via, [ox, oy], label);
   const ahead = kind.endsWith('>');
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -144,9 +178,9 @@ function net(rows, size, label) {
       })
       .join('') +
     edges
-      .map(([row, a, kind, b, bow = 0, ox = 0, oy = 0, t]) => {
+      .map(([row, a, kind, b, via = 0, bow = 0, ox = 0, oy = 0, t]) => {
         if (!nodes[a] || !nodes[b]) throw new Error(`図にない箱を指している：${row}`);
-        return drawEdge(nodes[a], nodes[b], kind, +bow, [+ox, +oy], t);
+        return drawEdge(nodes[a], nodes[b], kind, +via, +bow, [+ox, +oy], t);
       })
       .join('') +
     Object.values(nodes).map(drawNode).join('');
