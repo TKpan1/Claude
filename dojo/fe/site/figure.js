@@ -156,6 +156,7 @@ function net(rows, size, label) {
 // ---- やり取りの図 ----
 // 1行目に登場するもの（A | B）。2行目から「1>2 文字」は矢印、「2: 文字」はその場でする仕事。--- は区切り
 function seq([head, ...rows], size, label) {
+  if (size && !+size) throw new Error(`図の大きさが数でない：${size}`);
   const W = +size || 350;
   const names = cells(head);
   const edge = Math.max(...names.map(textWidth)) / 2 + 12;

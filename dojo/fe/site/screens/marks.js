@@ -56,6 +56,10 @@ const SHAPES = {
   16: box(4, 10, 56, 15) + path('M18 10v15M32 10v15M46 10v15') + path('M39 42V31M34.5 35.5L39 31l4.5 4.5', 'key'),
   // 封筒
   17: box(8, 10, 48, 30) + path('M8 13l24 17 24-17', 'key'),
+  // 散らばった点と、そこに引いた直線
+  18: path('M6 4v38h54') + path('M10 36L56 10', 'key') + [[15, 28], [24, 32], [32, 19], [42, 23], [51, 9]].map(([x, y]) => dot(x, y, 2.5, 'fill')).join(''),
+  // 画面の中の見出しとボタン
+  19: box(8, 6, 48, 36) + path('M8 14h48M16 22h22') + box(16, 28, 18, 8, 'key'),
 };
 
 export const mark = id => `<svg class="mark" viewBox="0 0 64 48" aria-hidden="true">${SHAPES[id] || ''}</svg>`;
